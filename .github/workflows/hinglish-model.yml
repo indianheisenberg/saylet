@@ -27,6 +27,7 @@ jobs:
           rm out/ggml-model.bin; ls -l out
       - name: Compare with the built-in model
         run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
           mkdir wav report; i=0
           find ../model/audios -type f | sort | head -12 | while read -r f; do i=$((i+1)); ffmpeg -v error -y -i "$f" -ac 1 -ar 16000 -c:a pcm_s16le "wav/$i.wav" </dev/null; done
           cp core/tests/data/jfk.wav wav/
