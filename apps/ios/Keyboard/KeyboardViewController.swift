@@ -10,13 +10,6 @@ final class KeyboardViewController: UIInputViewController {
     private var last: String?
     private let tick = UIImpactFeedbackGenerator(style: .light)
 
-    override func loadView() {
-        let v = ClickingView(frame: CGRect(x: 0, y: 0, width: 390, height: ClickingView.height), inputViewStyle: .keyboard)
-        v.allowsSelfSizing = true
-        v.translatesAutoresizingMaskIntoConstraints = false // or its height wins over ours
-        inputView = v
-    }
-
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = Style.paper
@@ -42,7 +35,7 @@ final class KeyboardViewController: UIInputViewController {
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         guard height == nil else { return }
-        height = view.heightAnchor.constraint(equalToConstant: ClickingView.height)
+        height = view.heightAnchor.constraint(equalToConstant: 270)
         height?.priority = UILayoutPriority(999)
         height?.isActive = true
     }
@@ -165,7 +158,6 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     private func press(_ key: Key) {
-        UIDevice.current.playInputClick()
         let proxy = textDocumentProxy
         if last != nil { last = nil; refresh() }
         switch key {
@@ -227,11 +219,4 @@ final class KeyboardViewController: UIInputViewController {
         guard let context = extensionContext else { return failed() }
         context.open(url) { ok in if !ok { DispatchQueue.main.async(execute: failed) } }
     }
-}
-
-/// Lets the keys click, when the user has that turned on.
-private final class ClickingView: UIInputView, UIInputViewAudioFeedback {
-    static let height: CGFloat = 270
-    var enableInputClicksWhenVisible: Bool { true }
-    override var intrinsicContentSize: CGSize { CGSize(width: UIView.noIntrinsicMetric, height: Self.height) }
 }
