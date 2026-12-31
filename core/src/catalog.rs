@@ -123,3 +123,6 @@ pub const LANGUAGES: &[(&str, &str, &str)] = &[
     ("uz", "Uzbek", "uz.tzf.gz"),
     ("vi", "Vietnamese", "vi.tzf.gz"),
 ];
+
+/// The larger model: (address, sha256, bytes). Made by .github/workflows/hinglish-model.yml.
+pub const LARGE: (&str, &str, u64) = ("https://github.com/indianheisenberg/saylet/releases/download/models-1/hinglish-apex-q5_0.bin", "@SHA@", 0);

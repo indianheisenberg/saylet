@@ -40,11 +40,12 @@ GitHub builds and signs it, and installed apps offer it within a day.
 
 ## Limits
 
-- One language at a time: a sentence that mixes two languages is written in one of them. An optional larger model for
-  mixed Hindi and English is planned.
+- One language at a time: a sentence that mixes two languages is written in one of them. An optional larger model
+  handles mixed Hindi and English, but it is slower: add it on the Languages page.
 - Names and technical terms are often misheard. Add them to the dictionary in Settings.
 
 ## License
 
 Apache 2.0. TinyASR is Apache 2.0, its voice activity model Silero VAD is MIT, and its models were trained mainly on
-YODAS v3 (CC BY 3.0). Saylet is an independent project, not made or endorsed by Telegram.
+YODAS v3 (CC BY 3.0). The optional larger model is Oriserve's Whisper-Hindi2Hinglish-Apex (Apache 2.0), run by
+whisper.cpp (MIT). Saylet is an independent project, not made or endorsed by Telegram.

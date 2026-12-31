@@ -57,6 +57,7 @@ final class Settings: ObservableObject {
     @Published var words: [Phrase] { didSet { store(words, "words") } }
     @Published var snippets: [Phrase] { didSet { store(snippets, "snippets") } }
     @Published var latinHindi: Bool { didSet { d.set(latinHindi, forKey: "latinHindi") } }
+    @Published var largeModel: Bool { didSet { d.set(largeModel, forKey: "largeModel") } }
     @Published var saveHistory: Bool { didSet { d.set(saveHistory, forKey: "saveHistory") } }
     @Published var checkForUpdates: Bool { didSet { d.set(checkForUpdates, forKey: "checkForUpdates") } }
     @Published var bannerClosed: Bool { didSet { d.set(bannerClosed, forKey: "bannerClosed") } }
@@ -89,6 +90,7 @@ final class Settings: ObservableObject {
         words = load("words")
         snippets = load("snippets")
         latinHindi = d.bool(forKey: "latinHindi")
+        largeModel = d.bool(forKey: "largeModel")
         saveHistory = d.bool(forKey: "saveHistory")
         checkForUpdates = d.bool(forKey: "checkForUpdates")
         bannerClosed = d.bool(forKey: "bannerClosed")

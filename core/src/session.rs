@@ -6,6 +6,7 @@ use std::thread::JoinHandle;
 
 use tinyasr::{DEFAULT_BEAM, DEFAULT_CONTEXT_SCORE, Models, Transcription, Word};
 
+use crate::large::Large;
 use crate::{Dictated, Dictionary, Engine, Settings, latin, text};
 
 /// How much is heard before the language is decided, when the user speaks several.
@@ -20,6 +21,8 @@ pub(crate) struct Pass {
     /// `Transcription` borrows from the models it runs on, which the `Arc` beside it keeps in place.
     running: Option<Running>,
     words: Vec<Word>,
+    /// The larger model hears it all again at the end.
+    large: Option<(Arc<Large>, Vec<f32>)>,
 }
 
 struct Running {
@@ -31,7 +34,8 @@ struct Running {
 impl Pass {
     pub(crate) fn new(engine: Arc<Engine>, settings: Settings) -> Pass {
         let dictionary = Dictionary::parse(&settings.dictionary);
-        Pass { engine, settings, dictionary, heard: Vec::new(), running: None, words: Vec::new() }
+        let large = engine.large().map(|l| (l, Vec::new()));
+        Pass { engine, settings, dictionary, heard: Vec::new(), running: None, words: Vec::new(), large }
     }
 
     fn begin(&mut self) -> Result<(), String> {
@@ -62,6 +66,9 @@ impl Pass {
     }
 
     pub(crate) fn push(&mut self, pcm: &[f32]) -> Result<(), String> {
+        if let Some((_, all)) = &mut self.large {
+            all.extend_from_slice(pcm);
+        }
         match &mut self.running {
             Some(r) => r.t.push(pcm),
             None => {
@@ -86,7 +93,7 @@ impl Pass {
             r.t.finish();
         }
         self.drain();
-        let lang = self.running.as_ref().map(|r| r.lang.clone()).unwrap_or_default();
+        let mut lang = self.running.as_ref().map(|r| r.lang.clone()).unwrap_or_default();
         let mut out = String::new();
         for w in &self.words {
             if !w.join && !out.is_empty() && !out.ends_with('\n') {
@@ -95,6 +102,15 @@ impl Pass {
             out.push_str(&w.text);
         }
         let s = &self.settings;
+        if let Some((large, all)) = &self.large {
+            // It makes words up when nothing was said, so the small model decides that. And if it fails, there is
+            // still the small one's text.
+            if !out.trim().is_empty() && matches!(lang.as_str(), "en" | "hi") {
+                if let Ok(t) = large.run(all, self.engine.threads) {
+                    (out, lang) = (t, "en".into()); // it writes Latin letters, with English words and commands
+                }
+            }
+        }
         let (mut out, undo) = text::clean(&out, &lang, s.remove_fillers, s.spoken_commands);
         if s.latin && latin::applies(&lang) {
             out = latin::write(&out);
