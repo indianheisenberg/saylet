@@ -36,8 +36,16 @@ static class Native
     public static bool IsDown(int vk) => (GetAsyncKeyState(vk) & 0x8000) != 0;
     public static bool WasPressed(int vk) => GetAsyncKeyState(vk) != 0;
 
-    [StructLayout(LayoutKind.Sequential)]
-    struct KeyInput { public uint type; public ushort vk, scan; public uint flags, time; public UIntPtr extra; readonly ulong unionPadding; }
+    /// INPUT with a KEYBDINPUT. Its size is that of the larger MOUSEINPUT.
+    [StructLayout(LayoutKind.Explicit, Size = 40)]
+    struct KeyInput
+    {
+        [FieldOffset(0)] public uint type;
+        [FieldOffset(8)] public ushort vk;
+        [FieldOffset(10)] public ushort scan;
+        [FieldOffset(12)] public uint flags;
+        [FieldOffset(24)] public UIntPtr extra;
+    }
     [DllImport("user32", SetLastError = true)] static extern uint SendInput(uint n, KeyInput[] inputs, int size);
     [DllImport("user32")] static extern uint MapVirtualKeyW(uint code, uint type);
 

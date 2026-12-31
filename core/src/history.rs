@@ -48,7 +48,8 @@ fn fail(e: impl std::fmt::Display) -> String {
 /// Only the user may read it.
 fn file(path: &Path, append: bool) -> std::io::Result<File> {
     let mut o = OpenOptions::new();
-    o.create(true).append(append).write(true).truncate(!append);
+    // read: Windows refuses to lock a file that was opened only to append
+    o.create(true).read(true).append(append).write(true).truncate(!append);
     #[cfg(unix)]
     std::os::unix::fs::OpenOptionsExt::mode(&mut o, 0o600);
     o.open(path)

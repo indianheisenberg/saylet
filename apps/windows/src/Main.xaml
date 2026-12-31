@@ -178,7 +178,7 @@
             <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{StaticResource Edge}" BorderThickness="1" CornerRadius="8">
               <Grid>
                 <TextBlock x:Name="hint" Text="{TemplateBinding Tag}" Foreground="{StaticResource Quiet}" Margin="12,8" Visibility="Collapsed" IsHitTestVisible="False"/>
-                <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}"/>
+                <ScrollViewer x:Name="PART_ContentHost"/>
               </Grid>
             </Border>
             <ControlTemplate.Triggers>
@@ -352,7 +352,7 @@
                   <DockPanel>
                     <Button x:Name="Try" DockPanel.Dock="Right" Content="Try it here" Background="#F1EEE7" Foreground="#1A1A19" BorderThickness="0" VerticalAlignment="Center" Margin="20,0,0,0"/>
                     <StackPanel>
-                      <TextBlock x:Name="Banner" Foreground="White" FontSize="29" TextWrapping="Wrap">Say it anywhere you can <Italic>type</Italic></TextBlock>
+                      <TextBlock x:Name="Banner" Foreground="White" FontSize="26" TextWrapping="Wrap">Say it anywhere you can <Italic>type</Italic></TextBlock>
                       <TextBlock x:Name="BannerText" Foreground="#E9E5DC" Margin="0,6,0,0" TextWrapping="Wrap" LineHeight="21"/>
                     </StackPanel>
                   </DockPanel>
