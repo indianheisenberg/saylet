@@ -1,0 +1,27 @@
+# Publishes a version: push a tag like v1.2.3. Its notes are the tag's message.
+name: Release
+on:
+  push: { tags: ["v*.*.*"] }
+permissions: { contents: write }
+jobs:
+  macos:
+    uses: ./.github/workflows/macos.yml
+    with: { release: true }
+    secrets: inherit
+  # Other platforms: add a job like the one above, and its name to `needs`. Each uploads its files as an artifact
+  # whose name starts with "release-".
+  publish:
+    needs: [macos]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ github.ref }}" }
+      - uses: actions/download-artifact@v4
+        with: { pattern: "release-*", path: files, merge-multiple: true }
+      - run: scripts/sign_update.sh files/*
+        env: { UPDATE_KEY: "${{ secrets.UPDATE_KEY }}" }
+      - run: |
+          git fetch -f origin "$GITHUB_REF:$GITHUB_REF"
+          git tag -l --format='%(contents:body)' "$GITHUB_REF_NAME" > notes.md
+          gh release create "$GITHUB_REF_NAME" files/* --verify-tag --title "Saylet ${GITHUB_REF_NAME#v}" --notes-file notes.md
+        env: { GH_TOKEN: "${{ github.token }}" }
