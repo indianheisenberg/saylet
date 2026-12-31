@@ -140,8 +140,17 @@ fun Context.toggle(title: String, about: String?, on: Boolean, change: (Boolean)
     val switch = Switch(this).apply {
         isChecked = on
         contentDescription = title
-        thumbTintList = ColorStateList.valueOf(getColor(R.color.raised))
-        trackTintList = ColorStateList(arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()), intArrayOf(getColor(R.color.amber), getColor(R.color.soft)))
+        thumbDrawable = GradientDrawable().apply { setSize(px(28), px(28)); setColor(0); shape = GradientDrawable.OVAL }.let { back ->
+            // a white dot with room around it
+            val dot = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(-1) }
+            android.graphics.drawable.LayerDrawable(arrayOf(back, android.graphics.drawable.InsetDrawable(dot, px(4))))
+        }
+        fun track(color: Int) = Look.round(getColor(color), px(14).toFloat(), getColor(R.color.on_amber), 0f).apply { setSize(px(48), px(28)) }
+        trackDrawable = android.graphics.drawable.StateListDrawable().apply {
+            addState(intArrayOf(android.R.attr.state_checked), track(R.color.switch_on))
+            addState(intArrayOf(), track(R.color.outline))
+        }
+        showText = false
         setOnCheckedChangeListener { _, now -> change(now) }
     }
     val words = if (about == null) column(label(title)) else column(label(title), soft(about), gap = 2)

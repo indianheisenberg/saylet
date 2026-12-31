@@ -64,6 +64,8 @@ class DictationTest {
 
     @Test fun holdingTypesIntoAnotherApp() {
         app.startActivity(Intent(Intent.ACTION_INSERT).setType("vnd.android.cursor.dir/contact").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+        // some versions offer to add an account first
+        device.wait(Until.findObject(By.text(java.util.regex.Pattern.compile("cancel", java.util.regex.Pattern.CASE_INSENSITIVE))), 5000)?.click()
         val field = device.wait(Until.findObject(By.clazz(EditText::class.java)), 15_000)
         if (field == null) shot("failed-contacts")
         assertNotNull("a text field in Contacts", field)
@@ -231,6 +233,11 @@ class DictationTest {
             }
         } finally {
             shell("cmd uimode night no")
+            // as on the first day; the next test turns it on again
+            shell("settings put secure enabled_accessibility_services none")
+            SystemClock.sleep(1500)
+            openSaylet()
+            shot("setup")
             test.runOnMainSync { app.settings.snippets = emptyList(); app.settings.dictionary = "" }
         }
     }

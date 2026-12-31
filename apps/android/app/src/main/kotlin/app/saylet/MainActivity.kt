@@ -54,6 +54,7 @@ class MainActivity : Activity() {
     private var page = Page.HOME
     private lateinit var panel: FrameLayout
     private lateinit var tabs: Map<Page, View>
+    private var bar: View? = null // on phones
     /** Brings the page in front up to date after something changed. */
     private var refresh: () -> Unit = {}
     private val changed: () -> Unit = { refresh() }
@@ -108,6 +109,7 @@ class MainActivity : Activity() {
                 panel.apply { layoutParams = LinearLayout.LayoutParams(0, MATCH_PARENT, 1f).apply { setMargins(0, px(8), px(8), px(8)) } })
         } else {
             val bar = row(*tabs.values.map { it.fill() }.toTypedArray()).pad(4, 4)
+            this.bar = bar
             column(name.pad(20, 10), panel.apply { layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f).apply { setMargins(px(6), 0, px(6), 0) } }, bar)
         }
         root.setBackgroundColor(getColor(R.color.window))
@@ -115,6 +117,7 @@ class MainActivity : Activity() {
             if (Build.VERSION.SDK_INT >= 30) {
                 val i = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout() or WindowInsets.Type.ime())
                 v.setPadding(i.left, i.top, i.right, i.bottom)
+                bar?.visibility = if (insets.isVisible(WindowInsets.Type.ime())) View.GONE else View.VISIBLE
                 WindowInsets.CONSUMED
             } else @Suppress("DEPRECATION") {
                 v.setPadding(insets.systemWindowInsetLeft, insets.systemWindowInsetTop, insets.systemWindowInsetRight, insets.systemWindowInsetBottom)
@@ -247,7 +250,7 @@ class MainActivity : Activity() {
         fun number(n: String, what: String) = column(
             label(n, 30f).apply { typeface = Look.serif(context); setLineSpacing(0f, 1f) }, soft(what)).fill()
         val words = if (s.words >= 10_000) "%.1fK".format(s.words / 1000f) else "${s.words}"
-        return card(row(number(words, "total words"), number("${s.wpm}", "words a minute"), number("${s.streak}", "day streak"), gap = 8))
+        return card(row(number(words, "total words"), number("${s.wpm}", "wpm"), number("${s.streak}", "day streak"), gap = 8))
     }
 
     private fun micAllowed() = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED

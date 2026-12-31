@@ -12,4 +12,5 @@
     <color name="error">#F09A86</color>
     <color name="raised">#262421</color>
     <color name="outline">#57534C</color>
+    <color name="switch_on">#D9903A</color>
 </resources>
