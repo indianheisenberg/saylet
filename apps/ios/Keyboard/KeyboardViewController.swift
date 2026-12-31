@@ -2,6 +2,7 @@ import UIKit
 
 final class KeyboardViewController: UIInputViewController {
     private static let height: CGFloat = 270
+    private var variant = 0
     private let board = UIView()
     private let bar = TalkBar()
     private let keys = KeysView()
@@ -16,6 +17,27 @@ final class KeyboardViewController: UIInputViewController {
         super.viewDidLoad()
         board.backgroundColor = Style.paper
         view.addSubview(board)
+        variant = Bridge().map { Preferences(group: $0.group).store.integer(forKey: "testLayout") } ?? 0
+        NSLog("SAYLET variant \(variant)")
+        if variant == 1 || variant == 2 || variant == 4 || variant == 6 {
+            let c = view.heightAnchor.constraint(equalToConstant: Self.height)
+            c.priority = variant == 2 ? .defaultHigh : UILayoutPriority(999)
+            c.isActive = true
+            height = c
+        }
+        if variant == 1 || variant == 3 || variant == 5 {
+            board.translatesAutoresizingMaskIntoConstraints = false
+            let h = board.heightAnchor.constraint(equalToConstant: Self.height)
+            h.priority = UILayoutPriority(999)
+            NSLayoutConstraint.activate([board.leadingAnchor.constraint(equalTo: view.leadingAnchor), board.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+                board.topAnchor.constraint(equalTo: view.topAnchor), board.bottomAnchor.constraint(equalTo: view.bottomAnchor)] + (variant == 1 ? [] : [h]))
+            height = h
+        }
+        if variant == 4 || variant == 5 { inputView?.allowsSelfSizing = true }
+        for t in [0.5, 2.0, 5.0] { DispatchQueue.main.asyncAfter(deadline: .now() + t) { [weak self] in
+            guard let self else { return }
+            NSLog("SAYLET variant \(self.variant) after \(t): \(self.view.bounds.size) in \(self.view.superview?.bounds.size ?? .zero) window \(self.view.window?.bounds.size ?? .zero) type \(Swift.type(of: self.view!)) tr \(self.view.translatesAutoresizingMaskIntoConstraints) :: \(self.view.constraintsAffectingLayout(for: .vertical))")
+        } }
         board.addSubview(bar)
         board.addSubview(keys)
         dictation = KeyboardDictation(host: view)
@@ -47,7 +69,7 @@ final class KeyboardViewController: UIInputViewController {
         super.viewWillLayoutSubviews()
         // should iOS give more room than asked for, the keys stay at the bottom, where thumbs are
         let w = view.bounds.width, h = min(view.bounds.height, Self.height)
-        board.frame = CGRect(x: 0, y: view.bounds.height - h, width: w, height: h)
+        if variant != 1, variant != 3, variant != 5 { board.frame = CGRect(x: 0, y: view.bounds.height - h, width: w, height: h) }
         bar.frame = CGRect(x: 0, y: 2, width: w, height: 50)
         keys.frame = CGRect(x: 3, y: 52, width: w - 6, height: h - 52)
         keys.showsGlobe = needsInputModeSwitchKey

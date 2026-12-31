@@ -49,6 +49,7 @@ enum TestSetup {
         let p = Preferences(group: bridge.group)
         p.store.set(path, forKey: "testAudio")
         p.store.set(d.bool(forKey: "testNoKeyboardMicrophone"), forKey: "testNoKeyboardMicrophone")
+        p.store.set(d.integer(forKey: "testLayout"), forKey: "testLayout")
         p.microphoneAllowed = true
         p.languages = (d.string(forKey: "testLanguages") ?? "en").components(separatedBy: ",")
         p.spoken = nil
