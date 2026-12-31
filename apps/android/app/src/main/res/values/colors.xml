@@ -1,0 +1,19 @@
+<resources>
+    <color name="icon">#1A1A1A</color>
+    <color name="window">#F5F4F1</color>
+    <color name="panel">#FCFCFB</color>
+    <color name="card">#F5F4F1</color>
+    <color name="line">#EEEBE4</color>
+    <color name="selected">#EEEBE4</color>
+    <color name="ink">#1A1A1A</color>
+    <color name="soft">#696966</color>
+    <color name="amber">#F3AD5A</color>
+    <color name="on_amber">#1A1A1A</color>
+    <color name="purple">#F1E2FD</color>
+    <color name="on_purple">#6A36A0</color>
+    <color name="banner">#141311</color>
+    <color name="on_banner">#FBF7EC</color>
+    <color name="error">#A3341F</color>
+    <color name="raised">#FFFFFF</color>
+    <color name="outline">#CFCAC0</color>
+</resources>

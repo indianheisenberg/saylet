@@ -1,0 +1,60 @@
+name: Android
+on:
+  push: { branches: [main], tags: ["v*"] }
+  pull_request:
+    paths: [apps/android/**, core/**, engine/**, assets/fonts/**, scripts/fetch_models.sh, .github/workflows/android.yml]
+permissions: { contents: read }
+concurrency: { group: "android-${{ github.ref }}", cancel-in-progress: true }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21, cache: gradle }
+      - uses: actions/cache@v4
+        with: { path: models, key: "models-${{ hashFiles('core/src/catalog.rs') }}" }
+      - uses: actions/cache@v4
+        with: { path: target, key: "android-target-${{ hashFiles('Cargo.lock', 'core/**', 'engine/**') }}", restore-keys: android-target- }
+      - run: rustup target add aarch64-linux-android x86_64-linux-android
+      - run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" "ndk;28.2.13676358" "cmake;3.22.1" > /dev/null
+      - name: Build and lint
+        working-directory: apps/android
+        run: |
+          v=0.1.0; [[ "$GITHUB_REF" == refs/tags/v* ]] && v=${GITHUB_REF_NAME#v}
+          ./gradlew --no-daemon -PappVersion=$v assembleDebug assembleDebugAndroidTest assembleRelease lintRelease
+      - run: |
+          mkdir out && cd apps/android/app/build/outputs/apk
+          cp release/app-release.apk $GITHUB_WORKSPACE/out/Saylet-android.apk
+          cp debug/app-debug.apk $GITHUB_WORKSPACE/out/debug.apk
+          cp androidTest/debug/app-debug-androidTest.apk $GITHUB_WORKSPACE/out/test.apk
+          ls -l $GITHUB_WORKSPACE/out
+      - uses: actions/upload-artifact@v4
+        with: { name: Saylet-android, path: out/Saylet-android.apk }
+      - uses: actions/upload-artifact@v4
+        with: { name: android-test-apks, path: "out/[dt]e*.apk", retention-days: 3 }
+  test:
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { api: 36, device: medium_phone }
+          - { api: 34, device: pixel_tablet }
+          - { api: 30, device: pixel_4 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: android-test-apks }
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - run: apps/android/emulator-test.sh ${{ matrix.api }} ${{ matrix.device }} debug.apk test.apk shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "android-screenshots-${{ matrix.api }}", path: shots }
+      - name: Screenshots in the log
+        if: always()
+        run: |
+          for f in shots/*.png; do echo "SHOT $(basename $f .png)"; convert "$f" -resize '540x1200>' -quality 55 jpg:- | base64 -w 4000; echo ENDSHOT; done
