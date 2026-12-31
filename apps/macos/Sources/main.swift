@@ -1,0 +1,96 @@
+import AppKit
+import Combine
+import SwiftUI
+
+@MainActor
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+    private var item: NSStatusItem!
+    private var window: NSWindow?
+    private var dictation: Dictation!
+    private var watch: AnyCancellable?
+
+    func applicationDidFinishLaunching(_ n: Notification) {
+        let settings = Settings()
+        dictation = Dictation(settings: settings)
+        item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        let menu = NSMenu()
+        menu.delegate = self
+        item.menu = menu
+        watch = dictation.$isRecording.sink { [weak self] on in
+            self?.item.button?.image = NSImage(systemSymbolName: on ? "waveform.circle.fill" : "waveform", accessibilityDescription: on ? "Saylet, listening" : "Saylet")
+        }
+        NSApp.mainMenu = Self.editMenu()
+        if !dictation.micAllowed || !dictation.accessibilityAllowed || !UserDefaults.standard.bool(forKey: "opened") {
+            UserDefaults.standard.set(true, forKey: "opened")
+            openSettings()
+        }
+    }
+
+    // opening the app again shows its window, since there is no Dock icon
+    func applicationShouldHandleReopen(_ a: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        openSettings()
+        return true
+    }
+
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        menu.removeAllItems()
+        let status = dictation.isReady ? "Hold \(dictation.settings.hotKey.label) and speak" : "Setup isn't finished"
+        menu.addItem(withTitle: status, action: nil, keyEquivalent: "")
+        menu.addItem(.separator())
+        if !dictation.recent.isEmpty {
+            menu.addItem(withTitle: "Copy a recent dictation", action: nil, keyEquivalent: "")
+            for text in dictation.recent {
+                let line = text.replacingOccurrences(of: "\n", with: " ")
+                let i = NSMenuItem(title: line.count > 50 ? line.prefix(50) + "…" : line, action: #selector(copyRecent), keyEquivalent: "")
+                i.representedObject = text
+                i.target = self
+                i.indentationLevel = 1
+                menu.addItem(i)
+            }
+            menu.addItem(.separator())
+        }
+        let s = menu.addItem(withTitle: "Settings…", action: #selector(openSettings), keyEquivalent: ",")
+        s.target = self
+        menu.addItem(withTitle: "Quit Saylet", action: #selector(NSApplication.terminate), keyEquivalent: "q")
+    }
+
+    @objc private func copyRecent(_ i: NSMenuItem) {
+        if let text = i.representedObject as? String { Inserter.copy(text) }
+    }
+
+    @objc private func openSettings() {
+        if window == nil {
+            let w = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(dictation: dictation, settings: dictation.settings)))
+            w.title = "Saylet"
+            w.styleMask = [.titled, .closable, .miniaturizable]
+            w.isReleasedWhenClosed = false
+            w.center()
+            window = w
+        }
+        NSApp.activate(ignoringOtherApps: true)
+        window?.makeKeyAndOrderFront(nil)
+    }
+
+    /// Without a menu bar of its own the app would not react to Cmd+V, not even Saylet's.
+    private static func editMenu() -> NSMenu {
+        let edit = NSMenu(title: "Edit")
+        edit.addItem(withTitle: "Undo", action: Selector(("undo:")), keyEquivalent: "z")
+        edit.addItem(withTitle: "Cut", action: #selector(NSText.cut), keyEquivalent: "x")
+        edit.addItem(withTitle: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        edit.addItem(withTitle: "Paste", action: #selector(NSText.paste), keyEquivalent: "v")
+        edit.addItem(withTitle: "Select All", action: #selector(NSText.selectAll), keyEquivalent: "a")
+        edit.addItem(withTitle: "Close", action: #selector(NSWindow.performClose), keyEquivalent: "w")
+        let main = NSMenu()
+        main.addItem(NSMenuItem())
+        let i = NSMenuItem()
+        i.submenu = edit
+        main.addItem(i)
+        return main
+    }
+}
+
+let app = NSApplication.shared
+let delegate = MainActor.assumeIsolated { AppDelegate() }
+app.delegate = delegate
+app.setActivationPolicy(.accessory)
+app.run()

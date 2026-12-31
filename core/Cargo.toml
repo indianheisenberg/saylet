@@ -1,0 +1,15 @@
+[package]
+name = "saylet-core"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+description = "Shared dictation core of Saylet: models, transcription, text cleanup, C API"
+
+[lib]
+name = "saylet_core"
+crate-type = ["rlib", "staticlib", "cdylib"]
+
+[dependencies]
+tinyasr = { path = "../engine/tinyasr" }
+flate2 = "1"
+sha2 = "0.10"

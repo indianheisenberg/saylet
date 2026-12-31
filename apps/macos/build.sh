@@ -1,0 +1,35 @@
+#!/bin/bash
+# Builds build/Saylet.app. Needs the Xcode command line tools, and Rust unless the core was built already.
+#   ARCHS="arm64 x86_64"   what to build for (default: this Mac)
+#   SIGN_ID="..."          a signing identity (default: your Apple Development one, else ad hoc)
+#   BUNDLE_LANGS=en        languages whose models are put into the app
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+root=$PWD; mac=$root/apps/macos; out=$root/build; app=$out/Saylet.app
+archs=${ARCHS:-$(uname -m)}
+export MACOSX_DEPLOYMENT_TARGET=13.0
+rm -rf "$app"; mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources/models"
+bins=()
+for a in $archs; do
+  t=${a/arm64/aarch64}-apple-darwin
+  lib=$root/target/$t/release/libsaylet_core.a
+  if command -v cargo >/dev/null; then
+    cargo rustc -q -p saylet-core --release --target "$t" --crate-type staticlib
+  elif [ ! -f "$lib" ]; then
+    echo "Rust is missing: install it from https://rustup.rs" >&2; exit 1
+  fi
+  swiftc -O -swift-version 5 -target "$a-apple-macos13.0" -module-name Saylet -I "$mac/Modules" \
+    "$mac"/Sources/*.swift "$lib" -o "$out/Saylet-$a"
+  bins+=("$out/Saylet-$a")
+done
+lipo -create "${bins[@]}" -output "$app/Contents/MacOS/Saylet"; rm "${bins[@]}"
+cp "$mac/Info.plist" "$app/Contents/"; cp "$mac/AppIcon.icns" "$root/LICENSE" "$app/Contents/Resources/"
+langs=${BUNDLE_LANGS:-en}
+scripts/fetch_models.sh "$langs"
+for f in silero_vad.onnx.gz tinypar.tpar.gz tinylid.bin.gz $(for l in ${langs//,/ }; do sed -n "s/^    (\"$l\", \"[^\"]*\", \"\(.*\)\"),/\1/p" core/src/catalog.rs; done); do
+  cp "models/$f" "$app/Contents/Resources/models/"
+done
+# With an ad hoc signature macOS forgets the Accessibility permission on every rebuild.
+id=${SIGN_ID:-$(security find-identity -v -p codesigning 2>/dev/null | sed -n 's/.*"\(Apple Development.*\)"/\1/p' | head -1)}
+codesign --force --options runtime --entitlements "$mac/Saylet.entitlements" --sign "${id:--}" "$app"
+echo "Built $app (signed: ${id:-ad hoc})"

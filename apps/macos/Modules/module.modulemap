@@ -1,0 +1,4 @@
+module CSaylet {
+    header "../../../core/include/saylet_core.h"
+    export *
+}

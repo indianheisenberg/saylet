@@ -1,0 +1,23 @@
+name: CI
+on:
+  push: { branches: [main] }
+  pull_request:
+permissions: { contents: read }
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with: { path: models, key: "models-${{ hashFiles('core/src/catalog.rs') }}" }
+      - run: scripts/fetch_models.sh en,hi
+      - run: cargo test -p saylet-core
+  macos:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - run: ARCHS="arm64 x86_64" apps/macos/build.sh
+      - run: ditto -c -k --keepParent build/Saylet.app Saylet-macos.zip
+      - uses: actions/upload-artifact@v4
+        with: { name: Saylet-macos, path: Saylet-macos.zip }
