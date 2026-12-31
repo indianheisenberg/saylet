@@ -1,4 +1,5 @@
 # Builds build\Saylet-windows-setup.exe, and the app itself in build\windows.
+# $env:VERSION: such as v1.2.3 (default: the one in Saylet.csproj).
 # Needs Rust, the .NET SDK, Git for Windows, and Inno Setup 6.
 $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot
@@ -14,7 +15,8 @@ $env:RUSTFLAGS = '-C target-feature=+crt-static'
 Run cargo rustc -p saylet-core --release --target x86_64-pc-windows-msvc --crate-type cdylib
 Copy-Item target\x86_64-pc-windows-msvc\release\saylet_core.dll $out
 
-Run dotnet build "$here\Saylet.csproj" -c Release -v quiet -o "$root\build\dotnet"
+$options = if ($env:VERSION) { "-p:Version=$($env:VERSION.TrimStart('v'))" } else { @() }
+Run dotnet build "$here\Saylet.csproj" -c Release -v quiet -o "$root\build\dotnet" @options
 Copy-Item build\dotnet\Saylet.exe, build\dotnet\Saylet.exe.config, LICENSE $out
 Copy-Item "$here\fonts\*.ttf", assets\fonts\*OFL.txt "$out\fonts"
 

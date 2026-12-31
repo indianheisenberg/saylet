@@ -1,9 +1,10 @@
 name: Windows
 on:
+  workflow_call: { inputs: { release: { type: boolean, default: false } } }
   push: { branches: [main], paths: [apps/windows/**, core/**, engine/**, assets/**, scripts/**, Cargo.*, .github/workflows/windows.yml] }
   pull_request: { paths: [apps/windows/**, core/**, engine/**, assets/**, scripts/**, Cargo.*, .github/workflows/windows.yml] }
 permissions: { contents: read }
-concurrency: { group: "windows-${{ github.ref }}", cancel-in-progress: true }
+concurrency: { group: "windows-${{ github.ref }}-${{ inputs.release }}", cancel-in-progress: "${{ github.event_name == 'pull_request' }}" }
 jobs:
   windows:
     runs-on: windows-2025
@@ -16,10 +17,11 @@ jobs:
       - run: cargo test -p saylet-core --lib
       - run: apps/windows/build.ps1
         shell: pwsh
+        env: { VERSION: "${{ inputs.release && github.ref_name || '' }}" }
       - uses: actions/upload-artifact@v4
-        with: { name: Saylet-windows, path: build/Saylet-windows-setup.exe }
+        with: { name: "${{ inputs.release && 'release-windows' || 'Saylet-windows' }}", path: build/Saylet-windows-setup.exe }
       # a virtual audio cable: what the test plays is what the microphone hears
-      - uses: LABSN/sound-ci-helpers@v1
+      - uses: LABSN/sound-ci-helpers@19599c3a177e6420c061a473b5aa63d1bc73c925 # v1
       - name: Install and use the app
         timeout-minutes: 10
         shell: pwsh
