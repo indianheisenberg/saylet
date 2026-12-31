@@ -29,13 +29,13 @@ jobs:
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
           mkdir wav report; i=0
-          find ../model/audios -type f | sort | head -12 | while read -r f; do i=$((i+1)); ffmpeg -v error -y -i "$f" -ac 1 -ar 16000 -c:a pcm_s16le "wav/$i.wav" </dev/null; done
+          find ../model/audios -type f | sort | head -12 | while read -r f; do i=$((i+1)); ffmpeg -v error -y -i "$f" -ac 1 -ar 16000 -c:a pcm_s16le "wav/$i.wav" </dev/null || { rm -f "wav/$i.wav"; file "$f"; head -c 150 "$f" | strings; }; done
           cp core/tests/data/jfk.wav wav/
           { echo "built-in, Hindi:"; scripts/fetch_models.sh en,hi 2>/dev/null
             cargo run -q --release -p saylet-core --example transcribe -- models hi wav/*.wav 2>/dev/null
             echo "larger:"
             for f in wav/*.wav; do s=$(date +%s%N); t=$(../whisper.cpp/build/bin/whisper-cli -m out/hinglish-apex-q5_0.bin -l en -nt -np -t 4 -f "$f" 2>/dev/null | tr '\n' ' '); echo "$f $(( ($(date +%s%N)-s)/1000000 ))ms $t"; done
-            ls -l out; sha256sum out/*; } > report/hinglish.txt
+            ls -l out; sha256sum out/*; } | tee report/hinglish.txt
       - run: |
           gh release create models-1 --prerelease --title "Models for Saylet" --notes "Fetched by the apps when someone adds the larger Hinglish model. Not an app to download. From $MODEL at $MODEL_COMMIT (Apache-2.0), converted with whisper.cpp v1.9.6." || true
           gh release upload models-1 out/hinglish-apex-q5_0.bin --clobber
