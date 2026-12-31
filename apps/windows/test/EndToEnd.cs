@@ -22,7 +22,6 @@ static class EndToEnd
 
     static string shots = "";
     static int failures;
-    const bool Peek = true;
 
     static void Check(string what, bool ok, string detail = "")
     {
@@ -36,10 +35,6 @@ static class EndToEnd
         using var image = new Bitmap(b.Width, b.Height);
         using (var g = Graphics.FromImage(image)) g.CopyFromScreen(b.Location, Point.Empty, b.Size);
         image.Save(Path.Combine(shots, name + ".png"), ImageFormat.Png);
-        if (!Peek || name is not ("dark" or "languages")) return;
-        using var s = new MemoryStream();
-        image.Save(s, ImageFormat.Jpeg);
-        Console.WriteLine($"JPEG {name} {Convert.ToBase64String(s.ToArray())}");
     }
 
     static bool Wait(Func<bool> done, int ms)
