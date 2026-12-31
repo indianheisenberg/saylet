@@ -32,8 +32,14 @@ final class KeyboardTests: XCTestCase {
     private func turnOnKeyboard() {
         settings.launch()
         for name in ["General", "Keyboard", "Keyboards"] {
-            let row = settings.descendants(matching: .any).matching(NSPredicate(format: "label == %@ AND (elementType == %d OR elementType == %d)", name, XCUIElement.ElementType.button.rawValue, XCUIElement.ElementType.cell.rawValue)).firstMatch
-            for _ in 0..<4 where !row.waitForExistence(timeout: 3) || !row.isHittable { settings.swipeUp() }
+            // "Keyboards, 2" once inside; not "Keyboard" on the way there
+            let row = settings.cells.matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@", name, name + ",")).firstMatch
+            let button = settings.buttons.matching(NSPredicate(format: "label == %@", name)).firstMatch
+            if name != "Keyboards" {
+                for _ in 0..<4 where !button.waitForExistence(timeout: 3) || !button.isHittable { settings.swipeUp() }
+                tap(button, name)
+                continue
+            }
             tap(row, name)
         }
         shot("keyboards")
