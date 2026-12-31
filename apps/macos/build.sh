@@ -2,7 +2,8 @@
 # Builds build/Saylet.app. Needs the Xcode command line tools, and Rust unless the core was built already.
 #   ARCHS="arm64 x86_64"   what to build for (default: this Mac)
 #   SIGN_ID="..."          a signing identity (default: your Apple Development one, else ad hoc)
-#   BUNDLE_LANGS=en        languages whose models are put into the app
+#   VERSION=1.2.3          the version (default: the one in Info.plist)
+#   BUNDLE_LANGS=en,hi     languages whose models are put into the app
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 root=$PWD; mac=$root/apps/macos; out=$root/build; app=$out/Saylet.app
@@ -24,7 +25,9 @@ for a in $archs; do
 done
 lipo -create "${bins[@]}" -output "$app/Contents/MacOS/Saylet"; rm "${bins[@]}"
 cp "$mac/Info.plist" "$app/Contents/"; cp "$mac/AppIcon.icns" "$root/LICENSE" "$app/Contents/Resources/"
-langs=${BUNDLE_LANGS:-en}
+cp -R assets/fonts "$app/Contents/Resources/"
+[ -z "${VERSION:-}" ] || for k in CFBundleShortVersionString CFBundleVersion; do plutil -replace $k -string "$VERSION" "$app/Contents/Info.plist"; done
+langs=${BUNDLE_LANGS:-en,hi}
 scripts/fetch_models.sh "$langs"
 for f in silero_vad.onnx.gz tinypar.tpar.gz tinylid.bin.gz $(for l in ${langs//,/ }; do sed -n "s/^    (\"$l\", \"[^\"]*\", \"\(.*\)\"),/\1/p" core/src/catalog.rs; done); do
   cp "models/$f" "$app/Contents/Resources/models/"
@@ -32,4 +35,5 @@ done
 # With an ad hoc signature macOS forgets the Accessibility permission on every rebuild.
 id=${SIGN_ID:-$(security find-identity -v -p codesigning 2>/dev/null | sed -n 's/.*"\(Apple Development.*\)"/\1/p' | head -1)}
 codesign --force --options runtime --entitlements "$mac/Saylet.entitlements" --sign "${id:--}" "$app"
+rm -f "$out/Saylet-macos.zip"; ditto -c -k --keepParent "$app" "$out/Saylet-macos.zip"
 echo "Built $app (signed: ${id:-ad hoc})"

@@ -66,9 +66,81 @@ final class Core: @unchecked Sendable {
         _ = try Core.decode(Empty.self, saylet_prepare(engine, langs.joined(separator: ",")))
     }
 
-    func transcribe(_ pcm: [Float], langs: [String], dictionary: String, removeFillers: Bool) throws -> String {
-        struct R: Decodable { let text: String }
-        let flags = UInt32(SAYLET_SPOKEN_BREAKS) | (removeFillers ? UInt32(SAYLET_REMOVE_FILLERS) : 0)
-        return try Core.decode(R.self, saylet_transcribe(engine, pcm, pcm.count, langs.joined(separator: ","), dictionary, flags)).text
+    func begin(_ langs: [String], dictionary: String, options: UInt32) -> LiveSession? {
+        saylet_session_begin(engine, langs.joined(separator: ","), dictionary, options).map(LiveSession.init)
     }
+
+    static func findUpdate(in release: String, asset: String, current: String) throws -> Update? {
+        struct R: Decodable { let version, notes: String?; let url, signature_url: URL?; let bytes: Int64? }
+        let r = try decode(R.self, saylet_update_find(release, asset, current))
+        guard let version = r.version, let url = r.url, let signature = r.signature_url else { return nil }
+        return Update(version: version, notes: r.notes ?? "", url: url, signature: signature, bytes: r.bytes ?? 0)
+    }
+
+    static func verifyUpdate(_ file: URL, signature: String) throws {
+        _ = try decode(Empty.self, saylet_update_verify(file.path, signature))
+    }
+
+    fileprivate static func call<T: Decodable>(_ type: T.Type, _ p: UnsafeMutablePointer<CChar>?) throws -> T { try decode(type, p) }
+    fileprivate static func done(_ p: UnsafeMutablePointer<CChar>?) throws { _ = try decode(Empty.self, p) }
+}
+
+struct Update: Equatable {
+    let version: String
+    let notes: String
+    let url: URL
+    let signature: URL
+    let bytes: Int64
+}
+
+struct Dictated: Decodable {
+    let text: String
+    let lang: String
+    let undo: Bool
+}
+
+/// A dictation while it is spoken. Letting go of it without `finish` cancels it.
+final class LiveSession: @unchecked Sendable {
+    private let p: OpaquePointer
+    init(_ p: OpaquePointer) { self.p = p }
+    deinit { saylet_session_free(p) }
+
+    func push(_ pcm: [Float]) { saylet_session_push(p, pcm, pcm.count) }
+    /// Waits for the text.
+    func finish() throws -> Dictated { try Core.call(Dictated.self, saylet_session_finish(p)) }
+}
+
+struct Entry: Decodable, Identifiable, Equatable {
+    let id: UInt64
+    let time: UInt64
+    let text: String
+    let lang: String
+    let app: String
+    var date: Date { Date(timeIntervalSince1970: Double(time) / 1000) }
+}
+
+struct Stats: Decodable, Equatable {
+    var words = 0
+    var wpm = 0
+    var streak = 0
+}
+
+/// Past dictations, in one file on this Mac.
+final class History: @unchecked Sendable {
+    private let p: OpaquePointer
+    init() { p = saylet_history_open(Core.modelsFolder.deletingLastPathComponent().appendingPathComponent("history.jsonl").path) }
+    deinit { saylet_history_free(p) }
+
+    func add(_ d: Dictated, app: String, milliseconds: UInt64) throws {
+        _ = try Core.call(Entry.self, saylet_history_add(p, d.text, d.lang, app, milliseconds))
+    }
+
+    func list(_ query: String, limit: Int) throws -> [Entry] {
+        struct R: Decodable { let entries: [Entry] }
+        return try Core.call(R.self, saylet_history_list(p, query, 0, limit)).entries
+    }
+
+    func stats() throws -> Stats { try Core.call(Stats.self, saylet_history_stats(p, Int32(TimeZone.current.secondsFromGMT() / 60))) }
+    func delete(_ id: UInt64) throws { try Core.done(saylet_history_delete(p, id)) }
+    func deleteAll() throws { try Core.done(saylet_history_prune(p, 0)) }
 }
