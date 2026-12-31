@@ -28,7 +28,7 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild build-for-testing -project apps/ios/Saylet.xcodeproj -scheme Saylet -destination "id=$SIM" \
-            -derivedDataPath build/ios -quiet 2>&1 | tee build.log | grep -E "error:|warning: .*(Keyboard|Shared|App)/|BUILD|FAILED" | sort -u | head -60
+            -derivedDataPath build/ios -quiet 2>&1 | tee build.log | { grep -E "error:|FAILED|(Keyboard|Shared|App)/.*warning:" | sort -u | head -60 || true; }
       - name: Test
         run: |
           set -o pipefail
@@ -37,7 +37,7 @@ jobs:
           xcrun simctl privacy "$SIM" grant microphone app.saylet.ios
           xcrun simctl spawn "$SIM" log stream --level debug --predicate 'process CONTAINS "Saylet" OR (process CONTAINS "WebKit" AND eventMessage CONTAINS[c] "capture")' > device.log & 
           xcodebuild test-without-building -project apps/ios/Saylet.xcodeproj -scheme Saylet -destination "id=$SIM" \
-            -derivedDataPath build/ios -resultBundlePath build/result.xcresult 2>&1 | tee test.log | grep -vE "^\s*(t =|$)" | tail -60
+            -derivedDataPath build/ios -resultBundlePath build/result.xcresult 2>&1 | tee test.log | { grep -vE "^\s*(t =|$)" | tail -80; }
       - name: Collect what happened
         if: always()
         run: |

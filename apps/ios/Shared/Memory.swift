@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 enum Memory {
     /// What iOS counts against the limit of this process, in MB: now, and the most so far.

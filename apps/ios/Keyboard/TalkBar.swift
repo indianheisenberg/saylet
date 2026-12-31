@@ -48,7 +48,7 @@ final class TalkButton: UIControl {
         isAccessibilityElement = true
         accessibilityIdentifier = "talk"
         accessibilityTraits = .button
-        registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (v: TalkButton, _) in v.layer.borderColor = Style.ink.resolvedColor(with: v.traitCollection).cgColor }
+        registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (v: TalkButton, _: UITraitCollection) in v.layer.borderColor = Style.ink.resolvedColor(with: v.traitCollection).cgColor }
     }
 
     required init?(coder: NSCoder) { fatalError() }
