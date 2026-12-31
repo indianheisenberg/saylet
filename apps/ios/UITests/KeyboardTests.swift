@@ -74,6 +74,7 @@ final class KeyboardTests: XCTestCase {
         }
         shot("keyboard")
         XCTAssertTrue(talk.exists, safari.debugDescription)
+        XCTAssertLessThan(safari.frame.maxY - talk.frame.minY, 380, "the keyboard is too tall")
         return talk
     }
 

@@ -1,13 +1,11 @@
 import UIKit
 
 final class KeyboardViewController: UIInputViewController {
-    private static let height: CGFloat = 270
     private let board = UIView()
     private let bar = TalkBar()
     private let keys = KeysView()
     private var dictation: KeyboardDictation!
     private var pressed: Date?
-    private var height: NSLayoutConstraint?
     /// The last dictated text as typed, to take it back.
     private var last: String?
     private let tick = UIImpactFeedbackGenerator(style: .light)
@@ -16,6 +14,15 @@ final class KeyboardViewController: UIInputViewController {
         super.viewDidLoad()
         board.backgroundColor = Style.paper
         view.addSubview(board)
+        // iOS takes the keyboard's height from what is pinned to all four edges. A height on `view` itself is ignored
+        // when nothing is, and the keyboard keeps whatever size iOS tried first.
+        board.translatesAutoresizingMaskIntoConstraints = false
+        let height = board.heightAnchor.constraint(equalToConstant: 270)
+        height.priority = UILayoutPriority(999)
+        NSLayoutConstraint.activate([
+            board.leadingAnchor.constraint(equalTo: view.leadingAnchor), board.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            board.topAnchor.constraint(equalTo: view.topAnchor), board.bottomAnchor.constraint(equalTo: view.bottomAnchor), height,
+        ])
         board.addSubview(bar)
         board.addSubview(keys)
         dictation = KeyboardDictation(host: view)
@@ -34,28 +41,16 @@ final class KeyboardViewController: UIInputViewController {
         refresh()
     }
 
-    /// iOS ignores a height that is set before the keyboard is about to appear, and lets any other height win over one
-    /// that isn't required: the keyboard would grow each time it is shown.
-    override func viewWillAppear(_ animated: Bool) {
-        super.viewWillAppear(animated)
-        guard height == nil else { return }
-        height = view.heightAnchor.constraint(equalToConstant: Self.height)
-        height?.isActive = true
-    }
-
-    override func viewWillLayoutSubviews() {
-        super.viewWillLayoutSubviews()
-        // should iOS give more room than asked for, the keys stay at the bottom, where thumbs are
-        let w = view.bounds.width, h = min(view.bounds.height, Self.height)
-        board.frame = CGRect(x: 0, y: view.bounds.height - h, width: w, height: h)
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        let (w, h) = (view.bounds.width, view.bounds.height)
         bar.frame = CGRect(x: 0, y: 2, width: w, height: 50)
-        keys.frame = CGRect(x: 3, y: 52, width: w - 6, height: h - 52)
+        keys.frame = CGRect(x: 3, y: 52, width: max(0, w - 6), height: max(0, h - 52))
         keys.showsGlobe = needsInputModeSwitchKey
     }
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
-        NSLog("SAYLET keyboard size \(view.bounds.size), in \(view.superview?.bounds.size ?? .zero)")
         dictation.appeared()
         refresh()
         textDidChange(nil)
