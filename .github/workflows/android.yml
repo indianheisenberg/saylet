@@ -1,10 +1,11 @@
 name: Android
 on:
-  push: { branches: [main], tags: ["v*"] }
+  push: { branches: [main], paths: [apps/android/**, core/**, engine/**, assets/fonts/**, scripts/fetch_models.sh, .github/workflows/android.yml] }
   pull_request:
     paths: [apps/android/**, core/**, engine/**, assets/fonts/**, scripts/fetch_models.sh, .github/workflows/android.yml]
+  workflow_call: { inputs: { release: { type: boolean, default: false } } }
 permissions: { contents: read }
-concurrency: { group: "android-${{ github.ref }}", cancel-in-progress: true }
+concurrency: { group: "android-${{ github.ref }}-${{ inputs.release }}", cancel-in-progress: true }
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -18,11 +19,18 @@ jobs:
         with: { path: target, key: "android-target-${{ hashFiles('Cargo.lock', 'core/**', 'engine/**') }}", restore-keys: android-target- }
       - run: rustup target add aarch64-linux-android x86_64-linux-android
       - run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" "ndk;28.2.13676358" "cmake;3.22.1" > /dev/null
+      - name: Signing key
+        if: inputs.release
+        env: { ANDROID_KEY: "${{ secrets.ANDROID_KEY }}", ANDROID_KEY_PASSWORD: "${{ secrets.ANDROID_KEY_PASSWORD }}" }
+        run: |
+          [ -n "$ANDROID_KEY" ] || { echo "The secret ANDROID_KEY is missing: run apps/android/make_key.sh"; exit 1; }
+          printf %s "$ANDROID_KEY" | base64 -d > "$RUNNER_TEMP/android.p12"
+          echo "SAYLET_KEYSTORE=$RUNNER_TEMP/android.p12" >> "$GITHUB_ENV"
+          echo "SAYLET_KEYSTORE_PASSWORD=$ANDROID_KEY_PASSWORD" >> "$GITHUB_ENV"
+          echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
       - name: Build and lint
         working-directory: apps/android
-        run: |
-          v=0.1.0; [[ "$GITHUB_REF" == refs/tags/v* ]] && v=${GITHUB_REF_NAME#v}
-          ./gradlew --no-daemon -PappVersion=$v assembleDebug assembleDebugAndroidTest assembleRelease lintRelease
+        run: ./gradlew --no-daemon -PappVersion=${VERSION:-0.1.0} assembleDebug assembleDebugAndroidTest assembleRelease lintRelease
       - run: |
           mkdir out && cd apps/android/app/build/outputs/apk
           cp release/app-release.apk $GITHUB_WORKSPACE/out/Saylet-android.apk
@@ -30,7 +38,7 @@ jobs:
           cp androidTest/debug/app-debug-androidTest.apk $GITHUB_WORKSPACE/out/test.apk
           ls -l $GITHUB_WORKSPACE/out
       - uses: actions/upload-artifact@v4
-        with: { name: Saylet-android, path: out/Saylet-android.apk }
+        with: { name: "${{ inputs.release && 'release-android' || 'Saylet-android' }}", path: out/Saylet-android.apk }
       - uses: actions/upload-artifact@v4
         with: { name: android-test-apks, path: "out/[dt]e*.apk", retention-days: 3 }
   test:
@@ -57,4 +65,11 @@ jobs:
       - name: Screenshots in the log
         if: always()
         run: |
-          for f in shots/*.png; do echo "SHOT $(basename $f .png)"; convert "$f" -resize '540x1200>' -quality 55 jpg:- | base64 -w 4000; echo ENDSHOT; done
+          pip install -q pillow
+          python3 - <<'P'
+          import base64, glob, io, os
+          from PIL import Image
+          for f in sorted(glob.glob("shots/*.png")):
+              im = Image.open(f).convert("RGB"); im.thumbnail((900, 900)); b = io.BytesIO(); im.save(b, "JPEG", quality=60)
+              print("SHOT", os.path.basename(f)[:-4]); print(base64.b64encode(b.getvalue()).decode()); print("ENDSHOT")
+          P

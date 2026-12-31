@@ -9,6 +9,14 @@
 
     <uses-feature android:name="android.hardware.microphone" />
 
+    <!-- To know the name of the app that was typed into, for the history. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+
     <application
         android:name=".App"
         android:allowBackup="false"

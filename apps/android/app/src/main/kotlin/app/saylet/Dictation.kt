@@ -26,8 +26,9 @@ class Dictation(private val app: App) {
     var phase = Phase.IDLE
         private set(v) { field = v; screen?.show(v) }
 
-    /** Tests, which have no voice, put a recording here: it is heard instead of the microphone. */
+    /** Tests, which have no voice, put a recording here: it is heard instead of the microphone, at the same pace. */
     var instead: ShortArray? = null
+    private var givenUpTo = 0
 
     private val main = Handler(Looper.getMainLooper())
     private val recorder = Recorder(app).apply { onLevel = { screen?.level(it) } }
@@ -48,7 +49,9 @@ class Dictation(private val app: App) {
         phase = Phase.LISTENING
         val s = app.models.core.Session(app.settings.languages, app.settings.words(), app.settings.flags)
         session = s
-        val heard: (ShortArray, Int) -> Unit = if (instead == null) s::push else { _, _ -> }
+        val given = instead
+        givenUpTo = 0
+        val heard: (ShortArray, Int) -> Unit = if (given == null) s::push else { _, n -> give(s, given, n) }
         recorder.start(heard) { why ->
             if (listening) { cancel(); screen?.say(why) }
         }
@@ -84,7 +87,7 @@ class Dictation(private val app: App) {
                 return@stop ended("The microphone is off or used by another app")
             }
             app.models.work.execute {
-                given?.asIterable()?.chunked(4096)?.forEach { s.push(it.toShortArray(), it.size) }
+                if (given != null) while (givenUpTo < given.size) give(s, given, 1600)
                 val r = runCatching { s.use { it.finish() } }
                 main.post {
                     r.onFailure { ended(it.message ?: "Something went wrong") }
@@ -92,6 +95,12 @@ class Dictation(private val app: App) {
                 }
             }
         }
+    }
+
+    private fun give(s: Core.Session, from: ShortArray, n: Int) {
+        val part = from.copyOfRange(givenUpTo, minOf(from.size, givenUpTo + n))
+        givenUpTo += part.size
+        s.push(part, part.size)
     }
 
     private fun ended(message: String? = null) {

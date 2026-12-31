@@ -228,9 +228,10 @@ class BubbleService : AccessibilityService(), Dictation.Screen, BubbleView.Actio
             val p = (12 * dp).toInt()
             setPadding(p, p * 3 / 4, p, p * 3 / 4)
             maxWidth = (260 * dp).toInt()
+            setOnClickListener { hideNote() } // and screen readers only see windows that can be touched
             accessibilityLiveRegion = TextView.ACCESSIBILITY_LIVE_REGION_ASSERTIVE
         }
-        val place = overlay(WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE)
+        val place = overlay(WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT)
         if (at != null) {
             place.gravity = at.gravity
             place.x = at.x + at.width + (8 * dp).toInt()

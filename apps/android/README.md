@@ -24,6 +24,6 @@ The first build downloads the English and Hindi models. `emulator-test.sh` runs 
 ## Signing
 
 Android installs an update only when it is signed with the same key as the version before. Without a key the build uses
-the debug key of the machine it runs on, which is fine for trying it out but not for a release. For a release set
-`SAYLET_KEYSTORE` (a file with a key named `saylet`) and `SAYLET_KEYSTORE_PASSWORD`. If that key is lost, people have to
-uninstall Saylet, and lose their history, to get a newer version.
+the debug key of the machine it runs on: fine for trying it out, not for a release. The release key is made once with
+`make_key.sh`, which also stores it as secrets for the release workflow. To sign on your own machine, set
+`SAYLET_KEYSTORE` (the `.p12` file) and `SAYLET_KEYSTORE_PASSWORD`.

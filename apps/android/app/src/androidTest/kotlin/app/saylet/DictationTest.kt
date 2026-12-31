@@ -65,6 +65,7 @@ class DictationTest {
     @Test fun holdingTypesIntoAnotherApp() {
         app.startActivity(Intent(Intent.ACTION_INSERT).setType("vnd.android.cursor.dir/contact").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
         val field = device.wait(Until.findObject(By.clazz(EditText::class.java)), 15_000)
+        if (field == null) shot("failed-contacts")
         assertNotNull("a text field in Contacts", field)
         val other = field.applicationPackage
         assertTrue(other, other != app.packageName)
@@ -78,10 +79,8 @@ class DictationTest {
         val recordings = app.getSystemService(AudioManager::class.java).activeRecordingConfigurations
         assertTrue("the microphone is on", recordings.isNotEmpty())
         assertFalse("Android silenced the microphone", recordings.any { it.isClientSilenced })
-        val released = SystemClock.uptimeMillis()
         touch(MotionEvent.ACTION_UP, at)
         until("the words are in $other", 20_000) { typed(other).contains(WORDS, ignoreCase = true) }
-        Log.i("SayletTest", "typed ${SystemClock.uptimeMillis() - released} ms after letting go (the whole recording is given at the end)")
         shot("typed")
         until("the history has it") { app.history.list().size == 1 }
         val entry = app.history.list().single()
@@ -113,6 +112,21 @@ class DictationTest {
         assertEquals(Dictation.Phase.IDLE, app.dictation.phase)
         assertEquals(before, trial().text)
         assertEquals(1, app.history.list().size)
+    }
+
+    /** How long the person waits when they let go after 11 seconds of speaking. */
+    @Test fun theTextIsReadySoon() {
+        openSaylet()
+        trial().click()
+        val at = button("Dictate")
+        touch(MotionEvent.ACTION_DOWN, at)
+        SystemClock.sleep(app.dictation.instead!!.size * 1000L / Recorder.RATE + 300)
+        touch(MotionEvent.ACTION_UP, at)
+        val released = SystemClock.uptimeMillis()
+        until("the text is ready", 20_000) { app.history.list().isNotEmpty() }
+        val waited = SystemClock.uptimeMillis() - released
+        Log.i("SayletTest", "ready $waited ms after letting go")
+        assertTrue("$waited ms", waited < 5000)
     }
 
     @Test fun oneTapOnlyExplains() {
