@@ -7,15 +7,13 @@ final class Recorder: @unchecked Sendable {
     var onLevel: ((Float) -> Void)?
 
     private let queue = DispatchQueue(label: "app.saylet.audio", qos: .userInteractive)
-    private let lock = NSLock()
     private var engine: AVAudioEngine?
-    private var samples: [Float] = []
 
-    func start(failed: @escaping (String) -> Void) {
+    /// `heard` gets the audio as it comes, on an audio thread.
+    func start(heard: @escaping @Sendable ([Float]) -> Void, failed: @escaping (String) -> Void) {
         queue.async { [self] in
-            lock.withLock { samples.removeAll(keepingCapacity: true) }
             do {
-                try begin()
+                try begin(heard)
             } catch {
                 engine = nil
                 let message = (error as? CoreError)?.message ?? "The microphone couldn't be started"
@@ -24,19 +22,18 @@ final class Recorder: @unchecked Sendable {
         }
     }
 
-    /// Stops and hands over the recording, on the main queue. `tail`: how long to go on listening first, for the end
-    /// of the last word.
-    func stop(tail: TimeInterval = 0.15, _ done: @escaping ([Float]) -> Void) {
+    /// Stops, then calls `done` on the main queue: nothing more is heard. `tail`: how long to go on listening first, for
+    /// the end of the last word.
+    func stop(tail: TimeInterval = 0.12, _ done: @escaping () -> Void = {}) {
         queue.asyncAfter(deadline: .now() + tail) { [self] in
             engine?.inputNode.removeTap(onBus: 0)
             engine?.stop()
             engine = nil
-            let pcm = lock.withLock { samples }
-            DispatchQueue.main.async { done(pcm) }
+            DispatchQueue.main.async(execute: done)
         }
     }
 
-    private func begin() throws {
+    private func begin(_ heard: @escaping @Sendable ([Float]) -> Void) throws {
         let engine = AVAudioEngine()
         let input = engine.inputNode
         let from = input.outputFormat(forBus: 0)
@@ -64,9 +61,9 @@ final class Recorder: @unchecked Sendable {
             }
             let pcm = Array(UnsafeBufferPointer(start: out.floatChannelData![0], count: Int(out.frameLength)))
             guard !pcm.isEmpty else { return }
-            self.lock.withLock { self.samples.append(contentsOf: pcm) }
+            heard(pcm)
             let rms = (pcm.reduce(0) { $0 + $1 * $1 } / Float(pcm.count)).squareRoot()
-            let level = max(0, min(1, (20 * log10(max(rms, 1e-6)) + 55) / 40)) // -55...-15 dB
+            let level = max(0, min(1, (20 * log10(max(rms, 1e-6)) + 62) / 42)) // -62...-20 dB, so whispering shows
             DispatchQueue.main.async { self.onLevel?(level) }
         }
         engine.prepare()

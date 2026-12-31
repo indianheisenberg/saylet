@@ -31,7 +31,7 @@ enum Inserter {
         let mine = board.changeCount
 
         // the app needs a moment to see the new clipboard, and another to read it
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { pressPaste() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { press("v", fallback: kVK_ANSI_V) }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
             guard board.changeCount == mine else { return } // the user copied something meanwhile
             board.clearContents()
@@ -44,9 +44,25 @@ enum Inserter {
         NSPasteboard.general.setString(text, forType: .string)
     }
 
-    private static func pressPaste() {
+    /// Takes the last insertion back, if nothing happened since. Apps undo a paste as one step.
+    static func undo(untouched: Bool) -> Bool {
+        guard untouched, let lastApp, lastApp == NSWorkspace.shared.frontmostApplication?.processIdentifier else { return false }
+        self.lastApp = nil // once only
+        press("z", fallback: kVK_ANSI_Z)
+        return true
+    }
+
+    static func inPasswordField() -> Bool {
+        if IsSecureEventInputEnabled() { return true }
+        guard let e = focusedElement() else { return false }
+        var role: CFTypeRef?
+        return AXUIElementCopyAttributeValue(e, kAXSubroleAttribute as CFString, &role) == .success && role as? String == kAXSecureTextFieldSubrole
+    }
+
+    /// Command with a key.
+    private static func press(_ letter: String, fallback: Int) {
         let source = CGEventSource(stateID: .privateState)
-        let key = keyCode(for: "v") ?? CGKeyCode(kVK_ANSI_V)
+        let key = keyCode(for: letter) ?? CGKeyCode(fallback)
         for down in [true, false] {
             guard let e = CGEvent(keyboardEventSource: source, virtualKey: key, keyDown: down) else { continue }
             e.flags = .maskCommand
@@ -64,8 +80,7 @@ enum Inserter {
         return c.isLetter || c.isNumber || ".,!?;:)\"'”’…%।".contains(c)
     }
 
-    /// nil: the app doesn't say. "": the cursor is at the start.
-    private static func characterBeforeCursor() -> String? {
+    private static func focusedElement() -> AXUIElement? {
         var focused: CFTypeRef?
         let system = AXUIElementCreateSystemWide()
         AXUIElementSetMessagingTimeout(system, 0.2)
@@ -73,6 +88,12 @@ enum Inserter {
               let focused, CFGetTypeID(focused) == AXUIElementGetTypeID() else { return nil }
         let element = focused as! AXUIElement
         AXUIElementSetMessagingTimeout(element, 0.2)
+        return element
+    }
+
+    /// nil: the app doesn't say. "": the cursor is at the start.
+    private static func characterBeforeCursor() -> String? {
+        guard let element = focusedElement() else { return nil }
         var value: CFTypeRef?
         guard AXUIElementCopyAttributeValue(element, kAXSelectedTextRangeAttribute as CFString, &value) == .success,
               let value, CFGetTypeID(value) == AXValueGetTypeID() else { return nil }
