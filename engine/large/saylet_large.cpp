@@ -1,5 +1,6 @@
 #include "saylet_large.h"
 
+#include <algorithm>
 #include <cstdlib>
 #include <cstring>
 #include <string>
@@ -26,6 +27,9 @@ char *saylet_large_run(void *model, const float *pcm, int n, int threads) {
     p.n_threads = threads;
     p.no_timestamps = true;
     p.no_context = true;
+    // It would always listen for 30 seconds. Hearing what was said and 5 seconds more gives the same text in a quarter
+    // of the time; with only 1 second more, short sentences came out wrong.
+    p.audio_ctx = static_cast<int>(std::min<size_t>(1500, audio.size() / 320 + 256));
     p.suppress_blank = true;
     p.suppress_nst = true;
     p.print_progress = p.print_realtime = p.print_special = p.print_timestamps = false;
