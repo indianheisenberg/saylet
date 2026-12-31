@@ -4,6 +4,7 @@ on:
   pull_request: { paths: [apps/macos/**, core/**, engine/**, assets/**, scripts/**, Cargo.*, .github/workflows/macos.yml] }
   workflow_call: { inputs: { release: { type: boolean, default: false } } }
 permissions: { contents: read }
+concurrency: { group: "macos-${{ github.ref }}-${{ inputs.release }}", cancel-in-progress: true }
 jobs:
   build:
     runs-on: macos-15
