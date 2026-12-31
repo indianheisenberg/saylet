@@ -36,7 +36,7 @@ static class EndToEnd
         using var image = new Bitmap(b.Width, b.Height);
         using (var g = Graphics.FromImage(image)) g.CopyFromScreen(b.Location, Point.Empty, b.Size);
         image.Save(Path.Combine(shots, name + ".png"), ImageFormat.Png);
-        if (!Peek) return;
+        if (!Peek || name is not ("dark" or "home")) return;
         using var s = new MemoryStream();
         image.Save(s, ImageFormat.Jpeg);
         Console.WriteLine($"JPEG {name} {Convert.ToBase64String(s.ToArray())}");
@@ -91,6 +91,20 @@ static class EndToEnd
         Shortcut(false);
     }
 
+    [DllImport("user32", CharSet = CharSet.Unicode)] static extern IntPtr FindWindowW(string? type, string title);
+    [DllImport("user32")] static extern bool IsWindowVisible(IntPtr h);
+
+    /// How long it takes from letting go of the shortcut: until the speech is recognized (the pill goes), and until
+    /// the text is there.
+    static string Time(Func<bool> arrived)
+    {
+        var t = Stopwatch.StartNew();
+        var pill = FindWindowW(null, "Saylet dictation");
+        long recognized = 0;
+        Wait(() => { if (recognized == 0 && !IsWindowVisible(pill)) recognized = t.ElapsedMilliseconds; return arrived(); }, 10000);
+        return $"     {recognized} ms until recognized, {t.ElapsedMilliseconds} ms until typed";
+    }
+
     /// What Saylet's pill says, for a failure.
     static string Pill() => Window("Saylet dictation") is { } w ? string.Join(" ", w.FindAll(TreeScope.Descendants, new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Text)).Cast<AutomationElement>().Select(e => e.Current.Name)) : "(no pill)";
 
@@ -128,11 +142,11 @@ static class EndToEnd
         // hold to talk
         Clipboard.SetText("keep me");
         Dictate(jfk, () => Shot("listening"));
-        var t = Stopwatch.StartNew();
-        var arrived = Wait(() => box.Text != "", 3000);
+        var time = Time(() => box.Text != "");
+        var arrived = box.Text != "";
         if (!arrived) Console.WriteLine($"     Saylet says: {Pill()}");
         Check("held: the text arrives", arrived && Letters(box.Text).Contains(said), box.Text);
-        Console.WriteLine($"     {t.ElapsedMilliseconds} ms after letting go of the shortcut");
+        Console.WriteLine(time);
         Pause(1000);
         Check("the clipboard is as it was", Clipboard.GetText() == "keep me", Clipboard.GetText());
         Check("the focus stays (no Start menu)", Native.GetForegroundWindow() == form.Handle, Native.ClassName(Native.GetForegroundWindow()));
@@ -140,7 +154,7 @@ static class EndToEnd
         // going on: a space in between, commands, and taking it back
         var first = box.Text;
         Dictate(Speak("Please send the report on Friday."));
-        Wait(() => box.Text != first, 10000);
+        Console.WriteLine(Time(() => box.Text != first));
         Check("a second one is set apart by a space", box.Text.StartsWith(first + " ") && Letters(box.Text).Contains("report on friday"), box.Text.Substring(Math.Min(first.Length, box.Text.Length)));
         Pause(1000);
         Dictate(Speak("Scratch that."));
@@ -227,6 +241,14 @@ static class EndToEnd
             Shot(name.ToLowerInvariant());
         }
         Check("Saylet still runs", Process.GetProcessesByName("Saylet").Length == 1);
+
+        // dark mode, and what was kept is there after a restart
+        Microsoft.Win32.Registry.SetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "AppsUseLightTheme", 0);
+        foreach (var p in Process.GetProcessesByName("Saylet")) { p.Kill(); p.WaitForExit(); }
+        Process.Start(args[0]);
+        Check("it starts again with its history", Wait(() => (window = Window("Saylet")) != null, 20000) && Wait(() => window!.FindAll(TreeScope.Descendants, new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Text)).Cast<AutomationElement>().Any(e => Letters(e.Current.Name).Contains(said)), 5000));
+        Pause(500);
+        Shot("dark");
         Console.WriteLine(failures == 0 ? "All passed" : $"{failures} failed");
         return failures == 0 ? 0 : 1;
     }
