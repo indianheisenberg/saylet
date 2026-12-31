@@ -237,6 +237,8 @@ class DictationTest {
             shell("settings put secure enabled_accessibility_services none")
             SystemClock.sleep(1500)
             openSaylet()
+            assertNotNull(device.wait(Until.findObject(By.text("Set up Saylet")), 5000))
+            SystemClock.sleep(1500)
             shot("setup")
             test.runOnMainSync { app.settings.snippets = emptyList(); app.settings.dictionary = "" }
         }
