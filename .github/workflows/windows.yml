@@ -3,6 +3,7 @@ on:
   push: { branches: [main], paths: [apps/windows/**, core/**, engine/**, assets/**, scripts/**, Cargo.*, .github/workflows/windows.yml] }
   pull_request: { paths: [apps/windows/**, core/**, engine/**, assets/**, scripts/**, Cargo.*, .github/workflows/windows.yml] }
 permissions: { contents: read }
+concurrency: { group: "windows-${{ github.ref }}", cancel-in-progress: true }
 jobs:
   windows:
     runs-on: windows-2025
@@ -19,9 +20,11 @@ jobs:
       # a virtual audio cable: what the test plays is what the microphone hears
       - uses: LABSN/sound-ci-helpers@v1
       - name: Install and use the app
+        timeout-minutes: 10
         shell: pwsh
         run: |
-          Start-Process build\Saylet-windows-setup.exe '/VERYSILENT /SUPPRESSMSGBOXES' -Wait
+          # not -Wait: that would also wait for Saylet itself, which the installer starts
+          (Start-Process build\Saylet-windows-setup.exe '/VERYSILENT /SUPPRESSMSGBOXES' -PassThru).WaitForExit()
           dotnet build apps/windows/test -c Release -v quiet -o build/test
           & build\test\EndToEnd.exe "$env:LOCALAPPDATA\Programs\Saylet\Saylet.exe" core\tests\data\jfk.wav build\shots
           $failed = $LASTEXITCODE
