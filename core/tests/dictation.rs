@@ -1,6 +1,7 @@
 //! End to end with real models. Needs models/ (scripts/fetch_models.sh en,hi); fails when they are missing.
-use saylet_core::{Engine, Settings};
+use saylet_core::{Engine, Session, Settings};
 use std::path::PathBuf;
+use std::sync::Arc;
 
 fn root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..")
@@ -12,14 +13,14 @@ fn wav(name: &str) -> Vec<f32> {
     b[at..].chunks_exact(2).map(|c| i16::from_le_bytes([c[0], c[1]]) as f32 / 32768.0).collect()
 }
 
-fn settings<'a>(langs: &'a [&'a str], dictionary: &'a str) -> Settings<'a> {
-    Settings { langs, dictionary, remove_fillers: true, spoken_breaks: true }
+fn settings(langs: &[&str], dictionary: &str) -> Settings {
+    Settings { langs: langs.iter().map(|l| l.to_string()).collect(), dictionary: dictionary.into(), remove_fillers: true, spoken_commands: true, latin: true }
 }
 
 #[test]
 fn installs_and_transcribes() {
     let dir = std::env::temp_dir().join(format!("saylet-test-{}", std::process::id()));
-    let e = Engine::new(&dir, 4);
+    let e = Arc::new(Engine::new(&dir, 4));
     let missing = e.missing(&["en", "hi"]).unwrap();
     assert_eq!(missing.len(), 5);
     for f in &missing {
@@ -48,6 +49,26 @@ fn installs_and_transcribes() {
             assert_eq!(e.transcribe(&vec![0.0; n], &settings(l, "")).unwrap().text, "");
         }
     }
+    // while it is spoken, in the pieces a microphone gives, twice at a time
+    let whole = e.transcribe(&jfk, &settings(&["en"], "")).unwrap();
+    let live = |langs: &[&str]| {
+        let s = Session::begin(e.clone(), settings(langs, ""));
+        jfk.chunks(1600).for_each(|c| s.push(c));
+        let d = s.finish().unwrap();
+        assert!(s.finish().is_err());
+        d
+    };
+    std::thread::scope(|t| {
+        t.spawn(|| assert_eq!(live(&["en"]), whole));
+        t.spawn(|| assert_eq!(live(&["hi", "en"]), whole));
+    });
+    // cancelled, and one that can't start
+    let s = Session::begin(e.clone(), settings(&["en"], ""));
+    s.push(&jfk);
+    drop(s);
+    assert!(Session::begin(e.clone(), settings(&["fr"], "")).finish().is_err());
+    e.set_low_memory(true);
+    assert_eq!(e.transcribe(&jfk, &settings(&["hi", "en"], "")).unwrap(), whole);
     std::fs::remove_dir_all(dir).unwrap();
 }
 

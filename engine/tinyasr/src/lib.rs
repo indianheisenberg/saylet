@@ -215,6 +215,18 @@ impl Models {
         self.exec = (threads > 1).then(|| alloc::sync::Arc::new(par::Exec::Host(alloc::boxed::Box::new(f), threads)));
     }
 
+    /// (Added by Saylet.) The speech probabilities above which speech starts and at which it ends, in place of the
+    /// model's own: lower ones hear whispering.
+    pub fn set_vad_thresholds(&mut self, on: f32, off: f32) {
+        self.asr.vad_on = on;
+        self.asr.vad_off = off.min(on);
+    }
+
+    /// The model's thresholds, as for [`Self::set_vad_thresholds`]. (Added by Saylet.)
+    pub fn vad_thresholds(&self) -> (f32, f32) {
+        (self.asr.vad_on, self.asr.vad_off)
+    }
+
     /// Runs `body` with this instance's threads.
     fn with_threads<R>(&self, body: impl FnOnce() -> R) -> R {
         #[cfg(feature = "std")]
