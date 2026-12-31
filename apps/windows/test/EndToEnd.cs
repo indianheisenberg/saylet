@@ -22,6 +22,7 @@ static class EndToEnd
 
     static string shots = "";
     static int failures;
+    const bool Peek = true;
 
     static void Check(string what, bool ok, string detail = "")
     {
@@ -35,6 +36,10 @@ static class EndToEnd
         using var image = new Bitmap(b.Width, b.Height);
         using (var g = Graphics.FromImage(image)) g.CopyFromScreen(b.Location, Point.Empty, b.Size);
         image.Save(Path.Combine(shots, name + ".png"), ImageFormat.Png);
+        if (!Peek) return;
+        using var s = new MemoryStream();
+        image.Save(s, ImageFormat.Jpeg);
+        Console.WriteLine($"JPEG {name} {Convert.ToBase64String(s.ToArray())}");
     }
 
     static bool Wait(Func<bool> done, int ms)
@@ -86,6 +91,9 @@ static class EndToEnd
         Shortcut(false);
     }
 
+    /// What Saylet's pill says, for a failure.
+    static string Pill() => Window("Saylet dictation") is { } w ? string.Join(" ", w.FindAll(TreeScope.Descendants, new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Text)).Cast<AutomationElement>().Select(e => e.Current.Name)) : "(no pill)";
+
     static string Letters(string s) => new(s.ToLowerInvariant().Where(c => char.IsLetterOrDigit(c) || c == ' ').ToArray());
 
     static AutomationElement? Window(string title) => AutomationElement.RootElement.FindFirst(TreeScope.Children, new PropertyCondition(AutomationElement.NameProperty, title));
@@ -99,6 +107,7 @@ static class EndToEnd
         var jfk = args[1];
         const string said = "ask not what your country can do for you";
 
+        for (var i = 0u; i < Native.waveInGetNumDevs(); i++) if (Native.waveInGetDevCapsW((UIntPtr)i, out var caps, Marshal.SizeOf<Native.WaveInCaps>()) == 0) Console.WriteLine($"     microphone: {caps.name}");
         AutomationElement? window = null;
         if (Process.GetProcessesByName("Saylet").Length == 0) Process.Start(args[0]);
         else Process.Start(args[0])!.WaitForExit(); // shows the window of the one that runs
@@ -120,7 +129,8 @@ static class EndToEnd
         Clipboard.SetText("keep me");
         Dictate(jfk, () => Shot("listening"));
         var t = Stopwatch.StartNew();
-        var arrived = Wait(() => box.Text != "", 15000);
+        var arrived = Wait(() => box.Text != "", 3000);
+        if (!arrived) Console.WriteLine($"     Saylet says: {Pill()}");
         Check("held: the text arrives", arrived && Letters(box.Text).Contains(said), box.Text);
         Console.WriteLine($"     {t.ElapsedMilliseconds} ms after letting go of the shortcut");
         Pause(1000);
