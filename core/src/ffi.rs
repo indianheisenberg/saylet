@@ -96,6 +96,26 @@ pub unsafe extern "C" fn saylet_engine_set_low_memory(e: *const Shared, on: u32)
     }
 }
 
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn saylet_large_status(e: *const Shared) -> *mut c_char {
+    answer(|| {
+        let e = unsafe { engine(e)? };
+        let (url, _, bytes) = catalog::LARGE;
+        Ok(serde_json::json!({"available": crate::large::AVAILABLE, "installed": e.has_large(),
+            "file": {"name": crate::large::FILE, "bytes": bytes, "url": url}}).to_string())
+    })
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn saylet_large_use(e: *const Shared, on: u32) -> *mut c_char {
+    answer(|| unsafe { engine(e)? }.use_large(on != 0).map(|_| "{}".into()))
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn saylet_large_remove(e: *const Shared) -> *mut c_char {
+    answer(|| unsafe { engine(e)? }.remove_large().map(|_| "{}".into()))
+}
+
 unsafe fn settings(langs: *const c_char, dictionary: *const c_char, flags: u32) -> Settings {
     Settings {
         langs: list(unsafe { str(langs) }).into_iter().map(String::from).collect(),

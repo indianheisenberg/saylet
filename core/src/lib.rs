@@ -4,6 +4,7 @@
 pub mod catalog;
 pub mod ffi;
 pub mod history;
+pub mod large;
 pub mod latin;
 mod session;
 pub mod text;
@@ -73,12 +74,13 @@ pub struct Engine {
     packs: Mutex<HashMap<&'static str, Arc<Models>>>,
     lid: Mutex<Option<Arc<lid::Model>>>,
     low_memory: AtomicBool,
+    large: Mutex<Option<Arc<large::Large>>>,
 }
 
 impl Engine {
     /// `dir`: where the installed (unpacked) model files are. `threads`: the number of performance cores.
     pub fn new(dir: impl Into<PathBuf>, threads: usize) -> Engine {
-        Engine { dir: dir.into(), threads: threads.clamp(1, 8), packs: Mutex::default(), lid: Mutex::default(), low_memory: AtomicBool::new(false) }
+        Engine { dir: dir.into(), threads: threads.clamp(1, 8), packs: Mutex::default(), lid: Mutex::default(), low_memory: AtomicBool::new(false), large: Mutex::default() }
     }
 
     fn path(&self, gz: &str) -> PathBuf {
@@ -93,6 +95,9 @@ impl Engine {
     /// Checks a downloaded `.gz` against the catalog and unpacks it into the models folder.
     pub fn install(&self, name: &str, gz: &Path) -> Result<(), String> {
         use sha2::{Digest, Sha256};
+        if name == large::FILE {
+            return self.install_large(gz);
+        }
         let (_, _, sha) = catalog::FILES.iter().find(|f| f.0 == name).ok_or_else(|| format!("unknown model file: {name}"))?;
         let bytes = fs::read(gz).map_err(|e| format!("{}: {e}", gz.display()))?;
         let got: String = Sha256::digest(&bytes).iter().map(|b| format!("{b:02x}")).collect();
@@ -105,6 +110,49 @@ impl Engine {
         // a half-written file must never look installed
         let (to, tmp) = (self.path(name), self.path(name).with_extension("part"));
         fs::write(&tmp, raw).and_then(|_| fs::rename(&tmp, &to)).map_err(|e| format!("{}: {e}", to.display()))
+    }
+
+    /// The larger model isn't packed, and too big to hold in memory.
+    fn install_large(&self, file: &Path) -> Result<(), String> {
+        use sha2::{Digest, Sha256};
+        let fail = |e: std::io::Error| format!("{}: {e}", large::FILE);
+        let mut hash = Sha256::new();
+        std::io::copy(&mut fs::File::open(file).map_err(fail)?, &mut hash).map_err(fail)?;
+        if hash.finalize().iter().map(|b| format!("{b:02x}")).collect::<String>() != catalog::LARGE.1 {
+            return Err(format!("{}: the download is damaged, please try again", large::FILE));
+        }
+        fs::create_dir_all(&self.dir).map_err(fail)?;
+        let (to, tmp) = (self.dir.join(large::FILE), self.dir.join("large.part"));
+        fs::copy(file, &tmp).and_then(|_| fs::rename(&tmp, &to)).map_err(fail)
+    }
+
+    /// Whether the larger model is installed.
+    pub fn has_large(&self) -> bool {
+        self.dir.join(large::FILE).is_file()
+    }
+
+    /// Loads the larger model and uses it from now on, or lets go of it. It serves English and Hindi, also mixed.
+    pub fn use_large(&self, on: bool) -> Result<(), String> {
+        let mut slot = self.large.lock().unwrap_or_else(|e| e.into_inner());
+        if !on {
+            *slot = None;
+        } else if slot.is_none() {
+            *slot = Some(Arc::new(large::Large::load(&self.dir.join(large::FILE))?));
+        }
+        Ok(())
+    }
+
+    /// Lets go of the larger model and deletes its file.
+    pub fn remove_large(&self) -> Result<(), String> {
+        self.use_large(false)?;
+        match fs::remove_file(self.dir.join(large::FILE)) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(format!("{}: {e}", large::FILE)),
+            _ => Ok(()),
+        }
+    }
+
+    fn large(&self) -> Option<Arc<large::Large>> {
+        self.large.lock().unwrap_or_else(|e| e.into_inner()).clone()
     }
 
     fn read(&self, name: &str) -> Result<Vec<u8>, String> {

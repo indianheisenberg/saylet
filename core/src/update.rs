@@ -5,8 +5,8 @@ use base64::Engine as _;
 use ed25519_dalek::{Signature, VerifyingKey};
 use serde_json::Value;
 
-/// The public half of the project's update key (base64). Empty until the key exists: then every update is refused.
-pub const PUBLIC_KEY: &str = "";
+/// The public half of the project's update key (base64).
+pub const PUBLIC_KEY: &str = "95ZKQJX7RyIMWVjXSdpqswsS070Q7uLiXfM3e/1IwFg=";
 
 #[derive(Debug, PartialEq)]
 pub struct Update {

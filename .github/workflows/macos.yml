@@ -1,19 +1,47 @@
 name: macOS
 on:
-  push: { branches: [main, core-api], paths: [apps/macos/**, core/**, engine/**, assets/**, scripts/**, Cargo.*, .github/workflows/macos.yml] }
+  push: { branches: [main], paths: [apps/macos/**, core/**, engine/**, assets/**, scripts/**, Cargo.*, .github/workflows/macos.yml] }
   pull_request: { paths: [apps/macos/**, core/**, engine/**, assets/**, scripts/**, Cargo.*, .github/workflows/macos.yml] }
+  workflow_call: { inputs: { release: { type: boolean, default: false } } }
 permissions: { contents: read }
+concurrency: { group: "macos-${{ github.ref }}-${{ inputs.release }}", cancel-in-progress: true }
 jobs:
   build:
     runs-on: macos-15
+    permissions: { contents: write }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/cache@v4
         with: { path: models, key: "models-${{ hashFiles('core/src/catalog.rs') }}" }
       - run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - name: Signing certificate
+        if: inputs.release
+        env: { MAC_CERT: "${{ secrets.MAC_CERT }}", MAC_CERT_PASSWORD: "${{ secrets.MAC_CERT_PASSWORD }}" }
+        run: |
+          [ -n "$MAC_CERT" ] || { echo "The secret MAC_CERT is missing: run scripts/make_keys.sh"; exit 1; }
+          k=$RUNNER_TEMP/sign.keychain; printf %s "$MAC_CERT" | base64 -d > "$RUNNER_TEMP/mac.p12"
+          security create-keychain -p x "$k"; security set-keychain-settings "$k"; security unlock-keychain -p x "$k"
+          security import "$RUNNER_TEMP/mac.p12" -k "$k" -P "$MAC_CERT_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k x "$k" >/dev/null
+          security list-keychains -d user -s "$k" login.keychain
+          echo "SIGN_ID=$(security find-identity -p codesigning "$k" | sed -n 's/^ *1) \([0-9A-F]*\) .*/\1/p' | head -1)" >> "$GITHUB_ENV"
+          echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
       - run: ARCHS="arm64 x86_64" apps/macos/build.sh
       - run: apps/macos/screenshots.sh build/shots
       - uses: actions/upload-artifact@v4
         with: { name: Saylet-macos, path: "build/Saylet-macos.zip" }
+      # The pages as pictures, on a branch of their own: what the look is now, without downloading anything.
+      - if: github.event_name == 'push' && !inputs.release
+        run: |
+          cd build/shots; git init -q -b screenshots; git add .
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Mac app at $GITHUB_SHA"
+          git push -qf "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" screenshots
+        env: { TOKEN: "${{ github.token }}" }
+      - name: Disk image
+        if: inputs.release
+        run: |
+          mkdir dmg; cp -R build/Saylet.app dmg/; ln -s /Applications dmg/Applications
+          hdiutil create -volname Saylet -srcfolder dmg -format UDZO -ov build/Saylet-macos.dmg
       - uses: actions/upload-artifact@v4
-        with: { name: screenshots, path: build/shots }
+        if: inputs.release
+        with: { name: release-macos, path: "build/Saylet-macos.*", if-no-files-found: error }

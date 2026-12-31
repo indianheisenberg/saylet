@@ -1,5 +1,6 @@
 #!/bin/bash
-# Builds build/Saylet.app. Needs the Xcode command line tools, and Rust unless the core was built already.
+# Builds build/Saylet.app. Needs the Xcode command line tools, Rust and CMake (not the last two if target/ has the
+# libraries already).
 #   ARCHS="arm64 x86_64"   what to build for (default: this Mac)
 #   SIGN_ID="..."          a signing identity (default: your Apple Development one, else ad hoc)
 #   VERSION=1.2.3          the version (default: the one in Info.plist)
@@ -15,12 +16,17 @@ for a in $archs; do
   t=${a/arm64/aarch64}-apple-darwin
   lib=$root/target/$t/release/libsaylet_core.a
   if command -v cargo >/dev/null; then
-    cargo rustc -q -p saylet-core --release --target "$t" --crate-type staticlib
+    cargo rustc -q -p saylet-core --release --features large --target "$t" --crate-type staticlib
+    cmake -S engine/large -B "$root/target/$t/large" -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="$a" >/dev/null
+    cmake --build "$root/target/$t/large" -j "$(sysctl -n hw.ncpu)" --target saylet_large >/dev/null
   elif [ ! -f "$lib" ]; then
     echo "Rust is missing: install it from https://rustup.rs" >&2; exit 1
   fi
+  large=$(find "$root/target/$t/large" -name '*.a')
+  # shellcheck disable=SC2086
   swiftc -O -swift-version 5 -target "$a-apple-macos13.0" -module-name Saylet -I "$mac/Modules" \
-    "$mac"/Sources/*.swift "$lib" -o "$out/Saylet-$a"
+    "$mac"/Sources/*.swift "$lib" $large -lc++ \
+    -framework Metal -framework MetalKit -framework Accelerate -o "$out/Saylet-$a"
   bins+=("$out/Saylet-$a")
 done
 lipo -create "${bins[@]}" -output "$app/Contents/MacOS/Saylet"; rm "${bins[@]}"
