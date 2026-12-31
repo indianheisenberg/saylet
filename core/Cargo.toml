@@ -9,6 +9,10 @@ description = "Shared dictation core of Saylet: models, transcription, text clea
 name = "saylet_core"
 crate-type = ["rlib", "staticlib", "cdylib"]
 
+[features]
+# the optional larger model; the app must link the libraries that engine/large builds
+large = []
+
 [dependencies]
 tinyasr = { path = "../engine/tinyasr" }
 flate2 = "1"

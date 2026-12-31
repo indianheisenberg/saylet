@@ -85,6 +85,7 @@ struct LanguagesView: View {
             if dictation.models != .ready { ModelStatus(dictation: dictation).padding(16).frame(maxWidth: .infinity, alignment: .leading).card(Theme.raised) }
             list(Core.languages.filter { mine($0) })
             Toggle("Write Hindi and Marathi in English letters", isOn: $settings.latinHindi).toggleStyle(.switch).tint(Theme.amber)
+            LargeModelCard(dictation: dictation)
             HStack {
                 Text("Add a language").font(Theme.font(16, .semibold)).accessibilityAddTraits(.isHeader)
                 Spacer()
@@ -124,6 +125,56 @@ struct LanguagesView: View {
         guard !now.isEmpty else { return }
         settings.languages = now
         dictation.loadModels()
+    }
+}
+
+/// The optional larger model.
+private struct LargeModelCard: View {
+    @ObservedObject var dictation: Dictation
+    @State private var asking = false
+
+    private var size: String { ByteCountFormatter.string(fromByteCount: dictation.largeBytes, countStyle: .file) }
+
+    var body: some View {
+        if dictation.large != .unavailable {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text("Mixed Hindi and English").font(Theme.font(16, .semibold)).accessibilityAddTraits(.isHeader)
+                    Spacer()
+                    control
+                }
+                Text("A larger model for sentences that mix both languages, like “Kal ki meeting postpone kar do”. It writes in English letters and works offline.")
+                    .fixedSize(horizontal: false, vertical: true)
+                Label("It can make Saylet slow: text may take several seconds to appear, and it uses about 1 GB of memory while it's on.", systemImage: "exclamationmark.triangle")
+                    .foregroundStyle(Theme.faint).fixedSize(horizontal: false, vertical: true)
+                if case .downloading(let part) = dictation.large { ProgressView(value: min(1, part)).tint(Theme.amber) }
+                if case .failed(let why) = dictation.large { Text(why).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true) }
+            }
+            .padding(16).frame(maxWidth: .infinity, alignment: .leading).card(Theme.raised)
+            .confirmationDialog("Add the larger model?", isPresented: $asking) {
+                Button("Download \(size)") { dictation.setLarge(true) }
+            } message: {
+                Text("Every dictation in Hindi or English will use it, and will be slower. You can turn it off at any time.")
+            }
+        }
+    }
+
+    @ViewBuilder private var control: some View {
+        switch dictation.large {
+        case .unavailable: EmptyView()
+        case .notAdded: Button("Add (\(size))") { asking = true }.buttonStyle(QuietButton())
+        case .downloading(let part):
+            Text("\(Int(part * 100))%").foregroundStyle(Theme.faint).monospacedDigit()
+            Button("Cancel") { dictation.setLarge(false) }.buttonStyle(QuietButton())
+        case .loading: ProgressView().controlSize(.small)
+        case .failed:
+            Button("Try again") { dictation.setLarge(true) }.buttonStyle(QuietButton())
+            Button("Cancel") { dictation.setLarge(false) }.buttonStyle(QuietButton())
+        case .on, .off:
+            Button("Remove") { dictation.removeLarge() }.buttonStyle(QuietButton())
+            Toggle("Use the larger model", isOn: Binding(get: { dictation.large == .on }, set: { dictation.setLarge($0) }))
+                .labelsHidden().toggleStyle(.switch).tint(Theme.amber)
+        }
     }
 }
 

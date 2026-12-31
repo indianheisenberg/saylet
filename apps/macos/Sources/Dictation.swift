@@ -7,7 +7,12 @@ import CSaylet
 final class Dictation: ObservableObject {
     enum Models: Equatable { case loading, downloading(Double), ready, failed(String) }
 
+    /// The optional larger model. `off`: on this Mac, but not used.
+    enum Large: Equatable { case unavailable, notAdded, downloading(Double), loading, on, off, failed(String) }
+
     @Published private(set) var models = Models.loading
+    @Published private(set) var large = Large.unavailable
+    @Published private(set) var largeBytes: Int64 = 0
     @Published private(set) var entries: [Entry] = []
     @Published private(set) var stats = Stats()
     @Published private(set) var installed: Set<String> = []
@@ -28,6 +33,7 @@ final class Dictation: ObservableObject {
     private let overlay = Overlay()
     private let keys = KeyMonitor()
     private var loadTask: Task<Void, Never>?
+    private var largeTask: Task<Void, Never>?
     private var limit: DispatchWorkItem?
     private var starting: DispatchWorkItem?
 
@@ -41,6 +47,8 @@ final class Dictation: ObservableObject {
             stats = Stats(words: 13_400, wpm: 134, streak: 8)
             installed = ["en", "ru", "uk", "hi", "mr", "ur"]
             micAllowed = true
+            large = .notAdded
+            largeBytes = 574_041_195
             return
         }
         recorder.onLevel = { [weak self] in self?.overlay.model.push($0) }
@@ -52,6 +60,7 @@ final class Dictation: ObservableObject {
             MainActor.assumeIsolated { self?.refreshPermissions() }
         }
         loadModels()
+        loadLarge()
         reloadHistory()
     }
 
@@ -125,6 +134,61 @@ final class Dictation: ObservableObject {
                 models = .ready
             } catch {
                 if !Task.isCancelled { models = .failed(error.localizedDescription) }
+            }
+        }
+    }
+
+    /// Brings the larger model to what the settings say, downloading it first if it isn't here.
+    private func loadLarge() {
+        largeTask?.cancel()
+        let wanted = settings.largeModel
+        largeTask = Task {
+            do {
+                let status = try await run { try $0.large() }
+                largeBytes = status.file.bytes
+                guard status.available else { return large = .unavailable }
+                guard wanted else {
+                    try await run { try $0.useLarge(false) }
+                    if !Task.isCancelled { large = status.installed ? .off : .notAdded }
+                    return
+                }
+                if !status.installed {
+                    large = .downloading(0)
+                    let total = Double(max(1, status.file.bytes))
+                    let got = try await Downloader.fetch(status.file.url) { bytes in
+                        Task { @MainActor in
+                            if case .downloading = self.large { self.large = .downloading(Double(bytes) / total) }
+                        }
+                    }
+                    defer { try? FileManager.default.removeItem(at: got) }
+                    try Task.checkCancellation()
+                    large = .loading
+                    try await run { try $0.install(status.file.name, from: got) }
+                }
+                try Task.checkCancellation()
+                large = .loading
+                try await run { try $0.useLarge(true) }
+                if !Task.isCancelled { large = .on }
+            } catch {
+                if !Task.isCancelled { large = .failed(error.localizedDescription) }
+            }
+        }
+    }
+
+    func setLarge(_ on: Bool) {
+        settings.largeModel = on
+        loadLarge()
+    }
+
+    func removeLarge() {
+        largeTask?.cancel()
+        settings.largeModel = false
+        largeTask = Task {
+            do {
+                try await run { try $0.removeLarge() }
+                large = .notAdded
+            } catch {
+                large = .failed(error.localizedDescription)
             }
         }
     }
@@ -294,9 +358,13 @@ final class Downloader: NSObject, URLSessionDownloadDelegate, @unchecked Sendabl
         let d = Downloader(progress)
         let session = URLSession(configuration: .ephemeral, delegate: d, delegateQueue: nil)
         defer { session.finishTasksAndInvalidate() }
-        return try await withCheckedThrowingContinuation { c in
-            d.continuation = c
-            session.downloadTask(with: url).resume()
+        return try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { c in
+                d.continuation = c
+                session.downloadTask(with: url).resume()
+            }
+        } onCancel: {
+            session.invalidateAndCancel()
         }
     }
 
