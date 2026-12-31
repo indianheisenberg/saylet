@@ -1,0 +1,19 @@
+name: macOS
+on:
+  push: { branches: [main, core-api], paths: [apps/macos/**, core/**, engine/**, assets/**, scripts/**, Cargo.*, .github/workflows/macos.yml] }
+  pull_request: { paths: [apps/macos/**, core/**, engine/**, assets/**, scripts/**, Cargo.*, .github/workflows/macos.yml] }
+permissions: { contents: read }
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with: { path: models, key: "models-${{ hashFiles('core/src/catalog.rs') }}" }
+      - run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - run: ARCHS="arm64 x86_64" apps/macos/build.sh
+      - run: apps/macos/screenshots.sh build/shots
+      - uses: actions/upload-artifact@v4
+        with: { name: Saylet-macos, path: "build/Saylet-macos.zip" }
+      - uses: actions/upload-artifact@v4
+        with: { name: screenshots, path: build/shots }

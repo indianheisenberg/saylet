@@ -7,11 +7,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var item: NSStatusItem!
     private var window: NSWindow?
     private var dictation: Dictation!
+    private var updater: Updater!
     private var watch: AnyCancellable?
 
     func applicationDidFinishLaunching(_ n: Notification) {
         let settings = Settings()
         dictation = Dictation(settings: settings)
+        updater = Updater(settings: settings)
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         let menu = NSMenu()
         menu.delegate = self
@@ -37,9 +39,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let status = dictation.isReady ? "Hold \(dictation.settings.hotKey.label) and speak" : "Setup isn't finished"
         menu.addItem(withTitle: status, action: nil, keyEquivalent: "")
         menu.addItem(.separator())
-        if !dictation.recent.isEmpty {
+        if !dictation.entries.isEmpty, dictation.query.isEmpty {
             menu.addItem(withTitle: "Copy a recent dictation", action: nil, keyEquivalent: "")
-            for text in dictation.recent {
+            for text in dictation.entries.prefix(5).map(\.text) {
                 let line = text.replacingOccurrences(of: "\n", with: " ")
                 let i = NSMenuItem(title: line.count > 50 ? line.prefix(50) + "…" : line, action: #selector(copyRecent), keyEquivalent: "")
                 i.representedObject = text
@@ -49,7 +51,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
             menu.addItem(.separator())
         }
-        let s = menu.addItem(withTitle: "Settings…", action: #selector(openSettings), keyEquivalent: ",")
+        if let u = updater.available {
+            menu.addItem(withTitle: "Update available: \(u.version)", action: #selector(openSettings), keyEquivalent: "").target = self
+        }
+        let s = menu.addItem(withTitle: "Open Saylet", action: #selector(openSettings), keyEquivalent: ",")
         s.target = self
         menu.addItem(withTitle: "Quit Saylet", action: #selector(NSApplication.terminate), keyEquivalent: "q")
     }
@@ -60,11 +65,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func openSettings() {
         if window == nil {
-            let w = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(dictation: dictation, settings: dictation.settings)))
+            let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1000, height: 660), styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
+            w.contentView = NSHostingView(rootView: MainView(dictation: dictation, settings: dictation.settings, updater: updater))
             w.title = "Saylet"
-            w.styleMask = [.titled, .closable, .miniaturizable]
+            w.titleVisibility = .hidden
+            w.titlebarAppearsTransparent = true
             w.isReleasedWhenClosed = false
             w.center()
+            w.setFrameAutosaveName("main")
             window = w
         }
         NSApp.activate(ignoringOtherApps: true)
@@ -90,6 +98,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 }
 
 let app = NSApplication.shared
+if let i = CommandLine.arguments.firstIndex(of: "--screenshots"), i + 1 < CommandLine.arguments.count {
+    app.setActivationPolicy(.accessory)
+    MainActor.assumeIsolated { Screenshots.run(CommandLine.arguments[i + 1]) }
+    exit(0)
+}
 let delegate = MainActor.assumeIsolated { AppDelegate() }
 app.delegate = delegate
 app.setActivationPolicy(.accessory)

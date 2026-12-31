@@ -357,7 +357,7 @@ const LOANS: &str = "
 अमेरिका america मिशन mission प्राइस price ऑप्शन option मोड mode वर्क work वर्किंग working होम home ब्रेक break लंच lunch डिनर dinner ब्रेकफास्ट breakfast नोट note नोट्स notes
 टॉपिक topic पॉइंट point क्वेश्चन question आंसर answer कॉपी copy पेस्ट paste कीबोर्ड keyboard वॉइस voice हिस्ट्री history फिनिश finish सपोर्ट support सेशन session
 स्टोर store शॉप shop शॉपिंग shopping एजेंट agent कॉन्टैक्ट contact डिटेल detail डिटेल्स details इमेज image पिक्चर picture प्राइवेट private पब्लिक public
-मीटिंग meeting मीटिंग्स meetings ऑफिस office फोन phone मोबाइल mobile कॉल call मैसेज message मेसेज message ईमेल email ई-मेल email मेल mail
+मीटिंग meeting मीटिंग्स meetings ऑफिस office फोन phone मोबाइल mobile कॉल call मैसेज message मेसेज message ईमेल email मेल mail
 कंप्यूटर computer लैपटॉप laptop स्क्रीन screen ऐप app एप app ऐप्स apps वेबसाइट website इंटरनेट internet ऑनलाइन online ऑफलाइन offline
 वीडियो video विडियो video फोटो photo कैमरा camera फाइल file फोल्डर folder लिंक link पासवर्ड password अकाउंट account नंबर number नम्बर number
 डाउनलोड download अपलोड upload अपडेट update इंस्टॉल install सॉफ्टवेयर software हार्डवेयर hardware सर्वर server डेटा data डाटा data कोड code बग bug
