@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Saylet: voice typing for every app</title>
+<meta name="description" content="Hold a key, speak, let go. Saylet types what you said, in any app. Free, open source, and your voice stays on your device.">
+<meta name="theme-color" content="#f5f3ef">
+<link rel="canonical" href="https://indianheisenberg.github.io/saylet/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://indianheisenberg.github.io/saylet/">
+<meta property="og:title" content="Saylet: voice typing for every app">
+<meta property="og:description" content="Hold a key, speak, let go. Saylet types what you said, in any app. Free, open source, and your voice stays on your device.">
+<meta property="og:image" content="https://indianheisenberg.github.io/saylet/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preload" href="fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script src="site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="side">
+  <a class="logo" href="./"><img src="icon.svg" alt="" width="34" height="34">Saylet</a>
+  <nav aria-label="Main">
+      <a href="./" aria-current=page><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg>Home</a>
+      <a href="#download"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-4.500-4.500L12 15l4.500-4.500M4 19.500h16"/></svg>Download</a>
+      <a href="#features"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10v4M9.500 6v12M14 8.500v7M19 4v16"/></svg>Features</a>
+      <a href="#languages"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c5 5 5 12 0 17c-5-5-5-12 0-17"/></svg>Languages</a>
+      <a href="privacy.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.500" width="14" height="9.500" rx="2"/><path d="M8 10.500V8a4 4 0 0 1 8 0v2.500"/></svg>Privacy</a>
+  </nav>
+  <nav class="more" aria-label="Project">
+      <a href="https://github.com/indianheisenberg/saylet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8.500 7-5 5 5 5m7-10 5 5-5 5"/></svg>Source code</a>
+      <a href="https://github.com/indianheisenberg/saylet/issues"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><path d="M9.700 9.700a2.400 2.400 0 1 1 3.300 2.500c-.7.300-1 .8-1 1.600M12 16.500v.1"/></svg>Get help</a>
+  </nav>
+</div>
+<p class="free">Free and open source</p>
+<div class="panel">
+<main id="main">
+<h1>Voice typing for every app</h1>
+
+<section class="banner" aria-label="Introduction">
+  <svg class="glow" viewBox="0 0 520 340" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><filter id="b" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="11"/></filter></defs><g filter="url(#b)"><rect x="20" y="125.0" width="34" height="90" rx="17" fill="#7a4a1c"/><rect x="74" y="75.0" width="34" height="190" rx="17" fill="#c07a30"/><rect x="128" y="110.0" width="34" height="120" rx="17" fill="#8d5a2a"/><rect x="182" y="35.0" width="34" height="270" rx="17" fill="#f0b469"/><rect x="236" y="65.0" width="34" height="210" rx="17" fill="#d08a3e"/><rect x="290" y="20.0" width="34" height="300" rx="17" fill="#ffd9a0"/><rect x="344" y="90.0" width="34" height="160" rx="17" fill="#b06c2b"/><rect x="398" y="50.0" width="34" height="240" rx="17" fill="#e6a052"/><rect x="452" y="115.0" width="34" height="110" rx="17" fill="#7a4a1c"/></g></svg>
+  <div>
+    <h2>Say it once, and it’s <em>written</em></h2>
+    <p>Hold a key, speak, let go. The words appear where your cursor is, in any app, and your voice never leaves your device.</p>
+    <a class="cream" id="get" href="#download">Get Saylet</a>
+  </div>
+</section>
+
+<div class="cols">
+  <div>
+    <section aria-labelledby="try">
+      <h2 class="label" id="try">Try it</h2>
+      <div class="card demo">
+        <div class="tabs" role="group" aria-label="App to type into">
+          <button type="button" id="tab-notes" aria-pressed="true">Notes</button>
+          <button type="button" id="tab-mail" aria-pressed="false">Mail</button>
+          <button type="button" id="tab-chat" aria-pressed="false">Chat</button>
+        </div>
+        <p class="about" id="about">Saturday</p>
+        <p class="text"><span id="before">Things to sort out before the trip.</span> <span id="typed" aria-live="polite"></span><i class="cursor"></i></p>
+        <div class="hold">
+          <button type="button" class="amber" id="fn" aria-describedby="demo-note">Hold to talk</button>
+          <span class="pill" id="pill" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+          <span id="heard"></span>
+        </div>
+      </div>
+      <p class="note" id="demo-note">A demo with prepared sentences. It doesn’t listen to you.</p>
+    </section>
+
+    <section aria-labelledby="hist">
+      <h2 class="label" id="hist">Your history, on your device</h2>
+      <ul class="card rows" id="history">
+        <li><span>9:42am</span><p>Can you send me the address again? I think I saved the old one.</p></li>
+        <li><span>9:15am</span><p>Idea for the talk: start with the mistake, then show how we found it.</p></li>
+      </ul>
+    </section>
+  </div>
+
+  <aside aria-label="In short">
+    <div class="soft stats">
+      <p><b>73</b> languages</p>
+      <p><b>0</b> recordings uploaded</p>
+      <p><b>$0</b> to use</p>
+    </div>
+    <div class="soft">
+      <h2>Nothing to sign up for</h2>
+      <p>No account and no subscription. Install it, allow the microphone, and start talking.</p>
+      <a class="amber" href="#download">See downloads</a>
+    </div>
+  </aside>
+</div>
+
+<section id="download" aria-labelledby="dl">
+  <h2 class="title" id="dl">Download</h2>
+  <p class="lead" id="state">Every version is also on <a href="https://github.com/indianheisenberg/saylet/releases">GitHub</a>.</p>
+  <ul class="card rows apps">
+    <li id="macos"><h3>Mac</h3><p>Hold Fn, or a key you choose, in any app. For macOS 13 and later.</p><div class="get"></div></li>
+    <li id="android"><h3>Android</h3><p>A floating mic button that works beside the keyboard you already use.</p><div class="get"></div></li>
+    <li id="ios" data-store=""><h3>iPhone</h3><p>A keyboard with a mic, for any app you type in.</p><div class="get"></div></li>
+    <li id="windows"><h3>Windows</h3><p>Hold a key you choose, in any program.</p><div class="get"></div></li>
+  </ul>
+
+  <div class="soft install" id="mac-help">
+    <h3>Opening Saylet on a Mac the first time</h3>
+    <p>macOS will warn you that it can’t check Saylet for malicious software. It says this about every app that isn’t registered through Apple’s paid developer program, and Saylet isn’t yet. The <a href="https://github.com/indianheisenberg/saylet">source code</a> is public if you want to look first.</p>
+    <ol>
+      <li>Move Saylet to your Applications folder and open it. Close the warning.</li>
+      <li>Open System Settings, choose Privacy &amp; Security, and scroll down to Security.</li>
+      <li>Click <strong>Open Anyway</strong> next to Saylet, then confirm.</li>
+    </ol>
+    <p>You only do this once. These are <a href="https://support.apple.com/en-us/102445">Apple’s own steps</a>.</p>
+  </div>
+</section>
+
+<section id="features" aria-labelledby="ft">
+  <h2 class="title" id="ft">What it does</h2>
+  <dl>
+    <div><dt>Hold, or go hands-free</dt><dd>Hold to talk and let go to finish. Double-tap to keep it listening until you tap again.</dd></div>
+    <div><dt>Tidies, never rewrites</dt><dd>Filler words go and punctuation is fixed. The wording stays yours.</dd></div>
+    <div><dt>Your own dictionary</dt><dd>Add names and terms so they come out spelled right.</dd></div>
+    <div><dt>Snippets</dt><dd>Say a short phrase and get the long version, such as your address.</dd></div>
+    <div><dt>Spoken commands</dt><dd>Say “new line”, “new paragraph” or “scratch that”.</dd></div>
+    <div><dt>Updates when you say so</dt><dd>Saylet tells you when a new version is out. You choose when to install it.</dd></div>
+  </dl>
+</section>
+
+<section id="languages" aria-labelledby="lg">
+  <h2 class="title" id="lg">Speaks 73 languages</h2>
+  <p class="lead">English and Hindi are built in. Add any other when you need it. Hindi is written in English letters unless you choose its own script.</p>
+  <p class="lead">Do you mix Hindi and English in one sentence? There’s an optional larger model for that. It can slow the app down.</p>
+  <ul class="tongues">
+<!-- languages:start -->
+      <li>Afrikaans</li>
+      <li>Albanian<small lang="sq">shqip</small></li>
+      <li>Amharic<small lang="am">አማርኛ</small></li>
+      <li>Arabic<small lang="ar" dir="rtl" style="text-align:left">العربية</small></li>
+      <li>Armenian<small lang="hy">հայերեն</small></li>
+      <li>Assamese<small lang="as">অসমীয়া</small></li>
+      <li>Azerbaijani<small lang="az">azərbaycan</small></li>
+      <li>Bashkir<small lang="ba">башҡорт</small></li>
+      <li>Belarusian<small lang="be">беларуская</small></li>
+      <li>Bengali<small lang="bn">বাংলা</small></li>
+      <li>Bosnian<small lang="bs">bosanski</small></li>
+      <li>Bulgarian<small lang="bg">български</small></li>
+      <li>Burmese<small lang="my">မြန်မာ</small></li>
+      <li>Cantonese<small lang="yue">粵語</small></li>
+      <li>Chinese<small lang="zh">中文</small></li>
+      <li>Croatian<small lang="hr">hrvatski</small></li>
+      <li>Czech<small lang="cs">čeština</small></li>
+      <li>Danish<small lang="da">dansk</small></li>
+      <li>Dutch<small lang="nl">Nederlands</small></li>
+      <li>English</li>
+      <li>Estonian<small lang="et">eesti</small></li>
+      <li>Finnish<small lang="fi">suomi</small></li>
+      <li>French<small lang="fr">français</small></li>
+      <li>Georgian<small lang="ka">ქართული</small></li>
+      <li>German<small lang="de">Deutsch</small></li>
+      <li>Greek<small lang="el">Ελληνικά</small></li>
+      <li>Gujarati<small lang="gu">ગુજરાતી</small></li>
+      <li>Hebrew<small lang="he" dir="rtl" style="text-align:left">עברית</small></li>
+      <li>Hindi<small lang="hi">हिन्दी</small></li>
+      <li>Hungarian<small lang="hu">magyar</small></li>
+      <li>Icelandic<small lang="is">íslenska</small></li>
+      <li>Indonesian<small lang="id">Bahasa Indonesia</small></li>
+      <li>Italian<small lang="it">italiano</small></li>
+      <li>Japanese<small lang="ja">日本語</small></li>
+      <li>Kannada<small lang="kn">ಕನ್ನಡ</small></li>
+      <li>Kazakh<small lang="kk">қазақ тілі</small></li>
+      <li>Khmer<small lang="km">ខ្មែរ</small></li>
+      <li>Korean<small lang="ko">한국어</small></li>
+      <li>Kurdish<small lang="ku">kurdî</small></li>
+      <li>Kyrgyz<small lang="ky">кыргызча</small></li>
+      <li>Lao<small lang="lo">ລາວ</small></li>
+      <li>Latvian<small lang="lv">latviešu</small></li>
+      <li>Lithuanian<small lang="lt">lietuvių</small></li>
+      <li>Macedonian<small lang="mk">македонски</small></li>
+      <li>Malay<small lang="ms">Bahasa Melayu</small></li>
+      <li>Malayalam<small lang="ml">മലയാളം</small></li>
+      <li>Marathi<small lang="mr">मराठी</small></li>
+      <li>Mongolian<small lang="mn">монгол</small></li>
+      <li>Norwegian<small lang="no">norsk</small></li>
+      <li>Odia<small lang="or">ଓଡ଼ିଆ</small></li>
+      <li>Persian<small lang="fa" dir="rtl" style="text-align:left">فارسی</small></li>
+      <li>Polish<small lang="pl">polski</small></li>
+      <li>Portuguese<small lang="pt">português</small></li>
+      <li>Punjabi<small lang="pa">ਪੰਜਾਬੀ</small></li>
+      <li>Romanian<small lang="ro">română</small></li>
+      <li>Russian<small lang="ru">русский</small></li>
+      <li>Serbian<small lang="sr">српски</small></li>
+      <li>Sinhala<small lang="si">සිංහල</small></li>
+      <li>Slovak<small lang="sk">slovenčina</small></li>
+      <li>Slovenian<small lang="sl">slovenščina</small></li>
+      <li>Spanish<small lang="es">español</small></li>
+      <li>Swedish<small lang="sv">svenska</small></li>
+      <li>Tajik<small lang="tg">тоҷикӣ</small></li>
+      <li>Tamil<small lang="ta">தமிழ்</small></li>
+      <li>Tatar<small lang="tt">татар</small></li>
+      <li>Telugu<small lang="te">తెలుగు</small></li>
+      <li>Thai<small lang="th">ไทย</small></li>
+      <li>Turkish<small lang="tr">Türkçe</small></li>
+      <li>Turkmen<small lang="tk">türkmen dili</small></li>
+      <li>Ukrainian<small lang="uk">українська</small></li>
+      <li>Urdu<small lang="ur" dir="rtl" style="text-align:left">اردو</small></li>
+      <li>Uzbek<small lang="uz">o‘zbek</small></li>
+      <li>Vietnamese<small lang="vi">Tiếng Việt</small></li>
+<!-- languages:end -->
+  </ul>
+</section>
+</main>
+<footer>
+  <p>Saylet is free under the <a href="https://github.com/indianheisenberg/saylet/blob/main/LICENSE">Apache 2.0 license</a>. Speech recognition by <a href="https://github.com/dkaraush/tinyasr">TinyASR</a>. An independent project, not made or endorsed by Telegram. <a href="privacy.html">Privacy</a></p>
+</footer>
+</div>
+</body>
+</html>
