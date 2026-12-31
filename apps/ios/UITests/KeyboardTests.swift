@@ -68,7 +68,8 @@ final class KeyboardTests: XCTestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 20))
         field.tap()
         let talk = safari.descendants(matching: .any)["talk"]
-        for _ in 0..<4 where !talk.waitForExistence(timeout: 4) {
+        // on a new iPhone, Safari and the keyboard each introduce themselves first
+        for _ in 0..<10 where !talk.waitForExistence(timeout: 4) {
             shot("looking for the keyboard")
             for name in ["Continue", "Next keyboard", "Next Keyboard"] where safari.buttons[name].firstMatch.exists { safari.buttons[name].firstMatch.tap(); break }
         }

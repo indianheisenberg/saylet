@@ -48,18 +48,6 @@ jobs:
           plutil -p "$g"/Library/Preferences/*.plist || true
           plutil -extract report raw -o - "$g"/Library/Preferences/group.app.saylet.ios.plist | base64 -d || true
           grep "SAYLET" device.log | cut -c1-400 | tail -40 || true
-          grep -i "capture" device.log | cut -c1-300 | tail -40 || true
-      - name: Pictures (temporary)
-        if: always()
-        run: |
-          cd out/shots; python3 - <<'P'
-          import json,subprocess,base64
-          for t in json.load(open('manifest.json')):
-              for a in t['attachments']:
-                  if a['exportedFileName'].endswith('.png'):
-                      subprocess.run(['sips','-Z','640','-s','format','jpeg','-s','formatOptions','55',a['exportedFileName'],'--out','x.jpg'],capture_output=True)
-                      print('PIC',t['testIdentifier'].split('/')[-1][:12]+'-'+a['suggestedHumanReadableName'].split('_')[0].replace(' ','-').replace(',',''),base64.b64encode(open('x.jpg','rb').read()).decode())
-          P
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: ios-test, path: out }
