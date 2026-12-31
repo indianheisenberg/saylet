@@ -70,7 +70,7 @@ final class KeyboardTests: XCTestCase {
         let talk = safari.descendants(matching: .any)["talk"]
         for _ in 0..<4 where !talk.waitForExistence(timeout: 4) {
             shot("looking for the keyboard")
-            for name in ["Continue", "Next keyboard", "Next Keyboard"] where safari.buttons[name].exists { safari.buttons[name].tap(); break }
+            for name in ["Continue", "Next keyboard", "Next Keyboard"] where safari.buttons[name].firstMatch.exists { safari.buttons[name].firstMatch.tap(); break }
         }
         shot("keyboard")
         XCTAssertTrue(talk.exists, safari.debugDescription)
@@ -100,7 +100,9 @@ final class KeyboardTests: XCTestCase {
         turnOnKeyboard()
         let talk = openSafariWithKeyboard()
         talk.tap()
-        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
+        let opened = app.wait(for: .runningForeground, timeout: 10)
+        shot("the app was opened")
+        XCTAssertTrue(opened, XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.debugDescription)
         XCTAssertTrue(app.staticTexts["Listening"].waitForExistence(timeout: 10))
         shot("app records")
         safari.activate()

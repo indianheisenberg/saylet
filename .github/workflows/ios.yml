@@ -47,7 +47,8 @@ jobs:
           g=$(xcrun simctl get_app_container "$SIM" app.saylet.ios groups | awk '{print $2}'); echo "group: $g"
           plutil -p "$g"/Library/Preferences/*.plist || true
           plutil -extract report raw -o - "$g"/Library/Preferences/group.app.saylet.ios.plist | base64 -d || true
-          grep -iE "saylet:|error" out/device.log | tail -30 || true
+          grep "SAYLET" device.log | cut -c1-400 | tail -40 || true
+          grep -i "capture" device.log | cut -c1-300 | tail -40 || true
       - name: Pictures (temporary)
         if: always()
         run: |

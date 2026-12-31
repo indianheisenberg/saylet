@@ -5,12 +5,13 @@ final class KeyboardViewController: UIInputViewController {
     private let keys = KeysView()
     private var dictation: KeyboardDictation!
     private var pressed: Date?
+    private var height: NSLayoutConstraint?
     /// The last dictated text as typed, to take it back.
     private var last: String?
     private let tick = UIImpactFeedbackGenerator(style: .light)
 
     override func loadView() {
-        let v = ClickingView(frame: CGRect(x: 0, y: 0, width: 390, height: 270), inputViewStyle: .keyboard)
+        let v = ClickingView(frame: CGRect(x: 0, y: 0, width: 390, height: ClickingView.height), inputViewStyle: .keyboard)
         v.allowsSelfSizing = true
         inputView = v
     }
@@ -20,10 +21,6 @@ final class KeyboardViewController: UIInputViewController {
         view.backgroundColor = Style.paper
         view.addSubview(bar)
         view.addSubview(keys)
-        let height = view.heightAnchor.constraint(equalToConstant: 270)
-        height.priority = UILayoutPriority(999)
-        height.isActive = true
-
         dictation = KeyboardDictation(host: view)
         dictation.changed = { [weak self] in self?.refresh() }
         dictation.level = { [weak self] in self?.bar.talk.push($0) }
@@ -38,6 +35,15 @@ final class KeyboardViewController: UIInputViewController {
         bar.side.addTarget(self, action: #selector(sideTapped), for: .touchUpInside)
         bar.language.showsMenuAsPrimaryAction = true
         refresh()
+    }
+
+    /// iOS ignores a height that is set before the keyboard is about to appear.
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        guard height == nil else { return }
+        height = view.heightAnchor.constraint(equalToConstant: ClickingView.height)
+        height?.priority = UILayoutPriority(999)
+        height?.isActive = true
     }
 
     override func viewWillLayoutSubviews() {
@@ -199,23 +205,31 @@ final class KeyboardViewController: UIInputViewController {
 
     // MARK: The app
 
-    /// A keyboard has no official way to open its own app; this one has worked in every iOS so far. If it stops
+    /// A keyboard has no official way to open its own app. This is the way that dictation keyboards use; if it stops
     /// working, the message says what to do instead.
     private func openApp() {
         let url = URL(string: "saylet://dictate")!
+        let failed = { [weak self] in
+            NSLog("SAYLET couldn't open the app")
+            self?.dictation.explain("Open the Saylet app, then come back")
+        }
         var next: UIResponder? = self
         while let r = next {
             if let app = r as? UIApplication {
-                app.open(url, options: [:], completionHandler: nil)
-                return
+                NSLog("SAYLET opens the app through the application")
+                return app.open(url, options: [:]) { ok in if !ok { failed() } }
             }
             next = r.next
         }
-        extensionContext?.open(url, completionHandler: nil)
+        NSLog("SAYLET opens the app through the extension context")
+        guard let context = extensionContext else { return failed() }
+        context.open(url) { ok in if !ok { DispatchQueue.main.async(execute: failed) } }
     }
 }
 
 /// Lets the keys click, when the user has that turned on.
 private final class ClickingView: UIInputView, UIInputViewAudioFeedback {
+    static let height: CGFloat = 270
     var enableInputClicksWhenVisible: Bool { true }
+    override var intrinsicContentSize: CGSize { CGSize(width: UIView.noIntrinsicMetric, height: Self.height) }
 }

@@ -88,6 +88,7 @@ final class KeyboardDictation {
                 return self.askApp()
             }
             self.firstSound = Date()
+            NSLog("SAYLET hears after \(Int(self.firstSound.timeIntervalSince(self.tapped) * 1000)) ms")
             self.state = .listening
             let stop = DispatchWorkItem { [weak self] in self?.finish() }
             self.limit = stop
@@ -120,6 +121,8 @@ final class KeyboardDictation {
         state = .idle
     }
 
+    func explain(_ message: String) { show(message) }
+
     private func show(_ message: String) {
         limit?.cancel()
         latched = false
@@ -146,6 +149,7 @@ final class KeyboardDictation {
             report.inKeyboard = true
             report.microphoneMs = microphoneMs
             self?.preferences.report = report
+            NSLog("SAYLET \(report)")
             self?.done(result)
         }
     }

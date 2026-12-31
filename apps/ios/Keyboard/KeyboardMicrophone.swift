@@ -94,7 +94,7 @@ final class KeyboardMicrophone: NSObject, WKScriptMessageHandler, WKUIDelegate, 
     func userContentController(_ c: WKUserContentController, didReceive message: WKScriptMessage) {
         guard let m = message.body as? [String: Any], let id = m["run"] as? Int, id == run else { return }
         if let why = m["error"] as? String {
-            NSLog("Saylet: the keyboard microphone failed: \(why)")
+            NSLog("SAYLET the keyboard microphone failed: \(why)")
             if hearing { end(); onLost?() } else { fail() }
         } else if let text = m["pcm"] as? String, let rate = m["rate"] as? Double, let data = Data(base64Encoded: text) {
             take(data, rate)
