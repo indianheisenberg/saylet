@@ -18,7 +18,12 @@ sealed class Inserter(IntPtr owner, KeyMonitor keys, Func<bool> isRecording)
 
     readonly SemaphoreSlim turn = new(1);
     IntPtr lastWindow;
-    int lastLength;
+    string lastText = "";
+    (IntPtr window, Task<(string? before, bool password)> found) look = (IntPtr.Zero, Task.FromResult<(string?, bool)>((null, false)));
+
+    /// Asks the app in front about its cursor. That takes a moment, so it is done while the speech is still being
+    /// recognized.
+    public void LookAhead() => look = (Native.GetForegroundWindow(), Task.Run(LookAround));
 
     /// `app`: the name of the app it was meant for.
     public async Task<(Result result, string app)> Insert(string text)
@@ -30,12 +35,14 @@ sealed class Inserter(IntPtr owner, KeyMonitor keys, Func<bool> isRecording)
             var window = Native.GetForegroundWindow();
             var app = Native.AppName(window);
             if (Native.IsOutOfReach(window)) { Copy(text); return (Result.OutOfReach, app); }
-            var (before, password) = await LookAround();
-            if (password) return (Result.Password, app);
-            var untouched = Untouched(window);
-            if (NeedsSpace(before, text, untouched)) text = " " + text;
+            if (look.window != window) LookAhead();
+            var (before, password) = await Task.WhenAny(look.found, Task.Delay(400)) == look.found ? look.found.Result : (null, false);
+            look.window = IntPtr.Zero;
+            if (password || Native.IsPasswordBox(window)) return (Result.Password, app);
+            if (Untouched(window)) before = lastText.Substring(lastText.Length - 1);
+            if (NeedsSpace(before, text)) text = " " + text;
             lastWindow = window;
-            lastLength = new StringInfo(text).LengthInTextElements;
+            lastText = text;
             keys.UserActed = false;
 
             if (!Open()) return (Result.Failed, app);
@@ -45,7 +52,7 @@ sealed class Inserter(IntPtr owner, KeyMonitor keys, Func<bool> isRecording)
             if (!wrote) return (Result.Failed, app);
             var mine = Native.GetClipboardSequenceNumber();
 
-            var (modifier, key) = IsTerminal(window) ? (Native.VK_LSHIFT, Native.VK_INSERT) : (Native.VK_LCONTROL, Native.VK_V);
+            var (modifier, key) = Native.ClassName(window) is "mintty" or "PuTTY" /* there, Ctrl+V means something else */ ? (Native.VK_LSHIFT, Native.VK_INSERT) : (Native.VK_LCONTROL, Native.VK_V);
             var sent = Native.Send((modifier, true), (key, true), (key, false), (modifier, false));
             await Task.Delay(600); // the app reads the clipboard when it gets to it
             if (Native.GetClipboardSequenceNumber() == mine && Open()) // else the user copied something meanwhile
@@ -68,8 +75,9 @@ sealed class Inserter(IntPtr owner, KeyMonitor keys, Func<bool> isRecording)
             var window = Native.GetForegroundWindow();
             if (!Untouched(window)) return;
             lastWindow = IntPtr.Zero;
-            if (IsTerminal(window)) Native.Send(Enumerable.Repeat(new[] { (Native.VK_BACK, true), (Native.VK_BACK, false) }, lastLength).SelectMany(k => k).ToArray());
-            else Native.Send((Native.VK_LCONTROL, true), (Native.VK_Z, true), (Native.VK_Z, false), (Native.VK_LCONTROL, false));
+            // not Ctrl+Z: some apps take back more with it than the last insertion
+            var characters = lastText.Count(c => !char.IsLowSurrogate(c));
+            Native.Send(Enumerable.Repeat(new[] { (Native.VK_BACK, true), (Native.VK_BACK, false) }, characters).SelectMany(k => k).ToArray());
         }
         finally { turn.Release(); }
     }
@@ -80,9 +88,6 @@ sealed class Inserter(IntPtr owner, KeyMonitor keys, Func<bool> isRecording)
         var clicked = Native.WasPressed(Native.VK_LBUTTON); // since we last asked
         return !keys.UserActed && !clicked && window == lastWindow;
     }
-
-    /// Those where Ctrl+V and Ctrl+Z mean something else.
-    static bool IsTerminal(IntPtr window) => Native.ClassName(window) is "mintty" or "PuTTY" or "ConsoleWindowClass" or "CASCADIA_HOSTING_WINDOW_CLASS";
 
     /// Waits until the shortcut is let go: its keys would turn our Ctrl+V into something else.
     async Task KeysUp()
@@ -161,39 +166,34 @@ sealed class Inserter(IntPtr owner, KeyMonitor keys, Func<bool> isRecording)
 
     /// The character before the cursor ("" at the start, null when the app doesn't say), and whether it is in a
     /// password field.
-    static async Task<(string? before, bool password)> LookAround()
+    static (string? before, bool password) LookAround()
     {
-        var look = Task.Run(() =>
+        string? before = null;
+        var password = false;
+        try
         {
-            string? before = null;
-            var password = false;
-            try
+            var e = AutomationElement.FocusedElement;
+            password = e.Current.IsPassword;
+            if (!password && e.TryGetCurrentPattern(TextPattern.Pattern, out var p) && ((TextPattern)p).GetSelection() is { Length: > 0 } selection)
             {
-                var e = AutomationElement.FocusedElement;
-                password = e.Current.IsPassword;
-                if (!password && e.TryGetCurrentPattern(TextPattern.Pattern, out var p) && ((TextPattern)p).GetSelection() is { Length: > 0 } selection)
-                {
-                    var r = selection[0].Clone();
-                    r.MoveEndpointByRange(TextPatternRangeEndpoint.End, r, TextPatternRangeEndpoint.Start);
-                    r.MoveEndpointByUnit(TextPatternRangeEndpoint.Start, TextUnit.Character, -1);
-                    before = r.GetText(2);
-                }
+                var r = selection[0].Clone();
+                r.MoveEndpointByRange(TextPatternRangeEndpoint.End, r, TextPatternRangeEndpoint.Start);
+                r.MoveEndpointByUnit(TextPatternRangeEndpoint.Start, TextUnit.Character, -1);
+                before = r.GetText(2);
             }
-            catch (Exception) { } // apps answer with all kinds of errors, and none matters here
-            return (before, password);
-        });
-        return await Task.WhenAny(look, Task.Delay(250)) == look ? look.Result : (null, false);
+        }
+        catch (Exception) { } // apps answer with all kinds of errors, and none matters here
+        return (before, password);
     }
 
-    static bool NeedsSpace(string? before, string text, bool goesOn)
+    static bool NeedsSpace(string? before, string text)
     {
         var first = text[0];
         if (!char.IsLetterOrDigit(first) && "\"'(“‘".IndexOf(first) < 0) return false;
         // scripts written without spaces: Thai, Lao, Burmese, Khmer, Chinese and Japanese
         if (first is (>= '\u0E00' and <= '\u0EFF') or (>= '\u1000' and <= '\u109F') or (>= '\u1780' and <= '\u17FF') or (>= '\u3040' and <= '\u9FFF')) return false;
-        if (before == null) return goesOn;
-        if (before == "") return false;
-        var c = before[before.Length - 1];
+        if (string.IsNullOrEmpty(before)) return false;
+        var c = before![before.Length - 1];
         return char.IsLetterOrDigit(c) || char.GetUnicodeCategory(c) is UnicodeCategory.NonSpacingMark or UnicodeCategory.SpacingCombiningMark
             || ".,!?;:)\"'”’…%।".IndexOf(c) >= 0;
     }

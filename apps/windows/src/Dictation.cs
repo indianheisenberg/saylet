@@ -197,6 +197,7 @@ sealed class Dictation
     void Finish()
     {
         if (!IsRecording) return;
+        Inserter.LookAhead();
         overlay.Show(Overlay.Phase.Working);
         Ended().Recorder.Stop(120);
     }

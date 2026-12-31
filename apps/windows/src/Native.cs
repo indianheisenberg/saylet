@@ -10,7 +10,7 @@ namespace Saylet;
 /// The Windows functions the app uses.
 static class Native
 {
-    public const int VK_SHIFT = 0x10, VK_CONTROL = 0x11, VK_MENU = 0x12, VK_ESCAPE = 0x1B, VK_SPACE = 0x20, VK_INSERT = 0x2D, VK_V = 0x56, VK_Z = 0x5A, VK_BACK = 8,
+    public const int VK_SHIFT = 0x10, VK_CONTROL = 0x11, VK_MENU = 0x12, VK_ESCAPE = 0x1B, VK_SPACE = 0x20, VK_INSERT = 0x2D, VK_V = 0x56, VK_BACK = 8,
         VK_LWIN = 0x5B, VK_RWIN = 0x5C, VK_LSHIFT = 0xA0, VK_RSHIFT = 0xA1, VK_LCONTROL = 0xA2, VK_RCONTROL = 0xA3, VK_LMENU = 0xA4, VK_RMENU = 0xA5,
         VK_LBUTTON = 1, VK_NOTHING = 0xE8; // a key code that no keyboard and no app uses
 
@@ -69,6 +69,17 @@ static class Native
     {
         var name = new char[256];
         return new string(name, 0, GetClassNameW(hwnd, name, name.Length));
+    }
+
+    [StructLayout(LayoutKind.Sequential)] struct ThreadInfo { public int size; public uint flags; public IntPtr active, focus, capture, menu, moveSize, caret; public Rect caretRect; }
+    [DllImport("user32")] static extern bool GetGUIThreadInfo(uint thread, ref ThreadInfo info);
+
+    /// Whether the cursor in `hwnd` is in one of Windows' own password boxes.
+    public static bool IsPasswordBox(IntPtr hwnd)
+    {
+        var info = new ThreadInfo { size = Marshal.SizeOf<ThreadInfo>() };
+        return GetGUIThreadInfo(GetWindowThreadProcessId(hwnd, out _), ref info) && info.focus != IntPtr.Zero
+            && ClassName(info.focus).IndexOf("edit", StringComparison.OrdinalIgnoreCase) >= 0 && (GetWindowLongPtr(info.focus, -16).ToInt64() & 0x20) != 0;
     }
 
     [DllImport("user32", EntryPoint = "GetWindowLongPtrW")] public static extern IntPtr GetWindowLongPtr(IntPtr hwnd, int index);

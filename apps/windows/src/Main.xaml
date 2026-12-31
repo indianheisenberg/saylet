@@ -264,8 +264,11 @@
     <DataTemplate x:Key="Entry">
       <Border x:Name="row" Background="Transparent" BorderBrush="{StaticResource Line}" BorderThickness="{Binding Border}" CornerRadius="{Binding Corners}" Padding="20,14">
         <Grid>
-          <Grid.ColumnDefinitions><ColumnDefinition Width="96"/><ColumnDefinition/><ColumnDefinition Width="72"/></Grid.ColumnDefinitions>
-          <TextBlock Text="{Binding Time}" Foreground="{StaticResource Quiet}" FontSize="13.5" VerticalAlignment="Center"/>
+          <Grid.ColumnDefinitions><ColumnDefinition Width="112"/><ColumnDefinition/><ColumnDefinition Width="72"/></Grid.ColumnDefinitions>
+          <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+            <TextBlock Text="{Binding Time}" Foreground="{StaticResource Quiet}" FontSize="13.5"/>
+            <TextBlock Text="{Binding App}" Foreground="{StaticResource Quiet}" FontSize="12" TextTrimming="CharacterEllipsis" ToolTip="{Binding App}"/>
+          </StackPanel>
           <TextBlock Grid.Column="1" Text="{Binding Text}" TextWrapping="Wrap" LineHeight="22" VerticalAlignment="Center"/>
           <StackPanel x:Name="tools" Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Opacity="0">
             <Button Style="{StaticResource Small}" Tag="copy" ToolTip="Copy" AutomationProperties.Name="Copy"><Viewbox Width="18" Height="18"><Path Style="{StaticResource Icon}" Data="{StaticResource Copy}"/></Viewbox></Button>

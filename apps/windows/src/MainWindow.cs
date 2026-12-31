@@ -22,7 +22,7 @@ using Microsoft.Win32;
 
 namespace Saylet;
 
-sealed class EntryRow { public Dictated Entry { get; set; } = new(); public string Time { get; set; } = ""; public string Text => Entry.text; public Thickness Border { get; set; } public CornerRadius Corners { get; set; } }
+sealed class EntryRow { public Dictated Entry { get; set; } = new(); public string Time { get; set; } = ""; public string Text => Entry.text; public string App => Entry.app; public Thickness Border { get; set; } public CornerRadius Corners { get; set; } }
 sealed class LanguageRow
 {
     public string Code { get; set; } = ""; public string Name { get; set; } = ""; public bool On { get; set; } public string AddLabel { get; set; } = ""; public bool CanAdd { get; set; }

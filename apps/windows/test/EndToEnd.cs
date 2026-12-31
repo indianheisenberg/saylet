@@ -44,7 +44,7 @@ static class EndToEnd
 
     static bool Wait(Func<bool> done, int ms)
     {
-        for (var t = Stopwatch.StartNew(); t.ElapsedMilliseconds < ms; Thread.Sleep(20))
+        for (var t = Stopwatch.StartNew(); t.ElapsedMilliseconds < ms; Thread.Sleep(1))
         {
             Application.DoEvents();
             if (done()) return true;
