@@ -1,0 +1,42 @@
+# Makes the optional larger model for mixed Hindi and English: Oriserve's Whisper-Hindi2Hinglish-Apex (Apache-2.0),
+# converted for whisper.cpp and made smaller. Run by hand; the result is the file of the pre-release "models-1".
+name: Hinglish model
+on: { workflow_dispatch: }
+permissions: { contents: write }
+env:
+  MODEL: https://huggingface.co/Oriserve/Whisper-Hindi2Hinglish-Apex
+  MODEL_COMMIT: f3214eed20b4e4d4144e739982d911f87b9cb223
+jobs:
+  make:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          git clone -q --depth 1 -b v1.9.6 https://github.com/ggml-org/whisper.cpp ../whisper.cpp
+          git clone -q --depth 1 https://github.com/openai/whisper ../whisper
+          git clone -q "$MODEL" ../model && git -C ../model checkout -q "$MODEL_COMMIT"
+          pip install -q torch transformers numpy --extra-index-url https://download.pytorch.org/whl/cpu
+          cmake -S ../whisper.cpp -B ../whisper.cpp/build -DCMAKE_BUILD_TYPE=Release >/dev/null
+          cmake --build ../whisper.cpp/build -j4 --target whisper-cli whisper-quantize >/dev/null || cmake --build ../whisper.cpp/build -j4 >/dev/null
+      - run: |
+          mkdir out && python3 ../whisper.cpp/models/convert-h5-to-ggml.py ../model ../whisper out >/dev/null
+          q=$(find ../whisper.cpp/build/bin -name '*quantize*' -type f | head -1)
+          "$q" out/ggml-model.bin out/hinglish-apex-q5_0.bin q5_0 | tail -3
+          rm out/ggml-model.bin; ls -l out
+      - name: Compare with the built-in model
+        run: |
+          mkdir wav report; i=0
+          find ../model/audios -type f | sort | head -12 | while read -r f; do i=$((i+1)); ffmpeg -v error -y -i "$f" -ac 1 -ar 16000 -c:a pcm_s16le "wav/$i.wav" </dev/null; done
+          cp core/tests/data/jfk.wav wav/
+          { echo "built-in, Hindi:"; scripts/fetch_models.sh en,hi 2>/dev/null
+            cargo run -q --release -p saylet-core --example transcribe -- models hi wav/*.wav 2>/dev/null
+            echo "larger:"
+            for f in wav/*.wav; do s=$(date +%s%N); t=$(../whisper.cpp/build/bin/whisper-cli -m out/hinglish-apex-q5_0.bin -l en -nt -np -t 4 -f "$f" 2>/dev/null | tr '\n' ' '); echo "$f $(( ($(date +%s%N)-s)/1000000 ))ms $t"; done
+            ls -l out; sha256sum out/*; } > report/hinglish.txt
+      - run: |
+          gh release create models-1 --prerelease --title "Models for Saylet" --notes "Fetched by the apps when someone adds the larger Hinglish model. Not an app to download. From $MODEL at $MODEL_COMMIT (Apache-2.0), converted with whisper.cpp v1.9.6." || true
+          gh release upload models-1 out/hinglish-apex-q5_0.bin --clobber
+          cd report; git init -q -b reports; git add .
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Hinglish model"
+          git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" reports
+        env: { GH_TOKEN: "${{ github.token }}" }
