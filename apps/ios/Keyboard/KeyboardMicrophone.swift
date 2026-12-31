@@ -33,7 +33,7 @@ final class KeyboardMicrophone: NSObject, WKScriptMessageHandler, WKUIDelegate, 
         web.isUserInteractionEnabled = false
         web.isAccessibilityElement = false
         web.accessibilityElementsHidden = true
-        if Bridge().map({ Preferences(group: $0.group).store.integer(forKey: "testLayout") }) != 6 { host.addSubview(web) }
+        host.addSubview(web)
         load()
     }
 

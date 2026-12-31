@@ -36,7 +36,7 @@ jobs:
           xcrun simctl install "$SIM" "$app"
           xcrun simctl privacy "$SIM" grant microphone app.saylet.ios
           xcrun simctl spawn "$SIM" log stream --level debug --predicate 'process CONTAINS "Saylet" OR (process CONTAINS "WebKit" AND eventMessage CONTAINS[c] "capture")' > device.log & 
-          xcodebuild test-without-building -only-testing:SayletUITests/KeyboardTests/testHeights -project apps/ios/Saylet.xcodeproj -scheme Saylet -destination "id=$SIM" \
+          xcodebuild test-without-building -project apps/ios/Saylet.xcodeproj -scheme Saylet -destination "id=$SIM" \
             -derivedDataPath build/ios -resultBundlePath build/result.xcresult 2>&1 | tee test.log | { grep -vE "^\s*(t =|$)" | tail -80; }
       - name: Collect what happened
         if: always()
@@ -47,7 +47,7 @@ jobs:
           g=$(xcrun simctl get_app_container "$SIM" app.saylet.ios groups | awk '{print $2}'); echo "group: $g"
           plutil -p "$g"/Library/Preferences/*.plist || true
           plutil -extract report raw -o - "$g"/Library/Preferences/group.app.saylet.ios.plist | base64 -d || true
-          grep "SAYLET" device.log | cut -c1-1200 | tail -60 || true
+          grep "SAYLET" device.log | cut -c1-400 | tail -40 || true
           grep -i "capture" device.log | cut -c1-300 | tail -40 || true
       - name: Pictures (temporary)
         if: always()

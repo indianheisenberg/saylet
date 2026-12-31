@@ -121,18 +121,6 @@ final class KeyboardTests: XCTestCase {
         XCTAssertEqual(r, .completed, "\(field.value ?? "nothing")")
     }
 
-    func testHeights() throws {
-        try start("en")
-        turnOnKeyboard()
-        _ = openSafariWithKeyboard()
-        for v in 0...6 {
-            try start("en", more: ["-testLayout", "\(v)"])
-            _ = openSafariWithKeyboard()
-            sleep(6)
-            shot("variant \(v)")
-        }
-    }
-
     func testScreens() throws {
         try start("en,hi")
         shot("home, not set up")
