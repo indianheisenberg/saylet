@@ -1,0 +1,27 @@
+built-in, Hindi:
+wav/1.wav	1.3s	91ms	hi	Aap 15 log hain.
+wav/10.wav	1.4s	96ms	hi	Renjar saikil chahiye.
+wav/11.wav	1.0s	52ms	hi	Kitne saal ki hai?
+wav/3.wav	1.7s	100ms	hi	Mehnat toh poora karte hain.
+wav/4.wav	2.7s	131ms	hi	Haan wahi dekh aapko bataye na.
+wav/5.wav	4.7s	110ms	hi	Kya iska swaad achha hai?
+wav/6.wav	6.7s	241ms	hi	Babaramdev bole, kisi ek varg ki jansankhya vriddhi desh ke liye ghatak.
+wav/7.wav	8.1s	270ms	hi	Babumar sahib bandukbas ki kahani gul par performance gul.
+wav/8.wav	7.6s	248ms	hi	Nyasa ko yug ko dilvale dikhana chahti hai karobar.
+wav/9.wav	12.5s	425ms	hi	Shadishuda hiroinon ko lekar dohra bhartab, meri laif ab bhi pehle jaisi, rani mukharji.
+wav/jfk.wav	11.0s	393ms	hi	And so my fellow Americans ask not what your country can do for you ask what you can do for your country.
+larger:
+wav/1.wav 36918ms  Aap pandrah log hain.
+wav/10.wav 36360ms  Ji, thank you, thank you.
+wav/11.wav 36810ms  Thik hai saal ki.
+wav/3.wav 36729ms  Mahinat to poora karte hain.
+wav/4.wav 37122ms  Haan, vahi date aapko bataaya hai na?
+wav/5.wav 36988ms  Kya iska svaad achchha hai?
+wav/6.wav 37592ms  Baaba raamdev bole, kisi ek varg ki jansankhya vrddhi desh ke lie ghaatak.
+wav/7.wav 37312ms  Baboo hai bandookbaaz ki kahaani kul par performance full.
+wav/8.wav 37657ms  Nyaasa ko yug ko dil vaale dikhaana chaahti hai.
+wav/9.wav 37670ms  Shaadi shuda heroino ko lekar dohra bharta. Meri life ab bhi pahle jaisi raani mukharji.
+wav/jfk.wav 37601ms  And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country.
+total 560592
+-rw-r--r-- 1 runner runner 574041195 Dec 31 20:37 hinglish-apex-q5_0.bin
+43ced106fb200a6bf26a1a13dd05bb90c9eccaedf1217a1e8d9f5d14a9802479  out/hinglish-apex-q5_0.bin
