@@ -19,6 +19,8 @@ jobs:
           cmake -S ../whisper.cpp -B ../whisper.cpp/build -DCMAKE_BUILD_TYPE=Release >/dev/null
           cmake --build ../whisper.cpp/build -j4 --target whisper-cli whisper-quantize >/dev/null || cmake --build ../whisper.cpp/build -j4 >/dev/null
       - run: |
+          # the model is stored as bfloat16, which numpy doesn't know
+          sed -i 's/\.squeeze()\.numpy()/.squeeze().float().numpy()/' ../whisper.cpp/models/convert-h5-to-ggml.py
           mkdir out && python3 ../whisper.cpp/models/convert-h5-to-ggml.py ../model ../whisper out >/dev/null
           q=$(find ../whisper.cpp/build/bin -name '*quantize*' -type f | head -1)
           "$q" out/ggml-model.bin out/hinglish-apex-q5_0.bin q5_0 | tail -3
