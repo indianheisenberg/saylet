@@ -90,6 +90,10 @@ final class KeyboardTests: XCTestCase {
         let r = XCTWaiter().wait(for: [typed], timeout: 20)
         shot("typed")
         XCTAssertEqual(r, .completed, "\(field.value ?? "nothing")")
+        // again, holding the button this time; the first text stays
+        talk.press(forDuration: 4)
+        let twice = expectation(for: NSPredicate { _, _ in (field.value as? String ?? "").lowercased().components(separatedBy: "ask not what your country").count == 3 }, evaluatedWith: nil)
+        XCTAssertEqual(XCTWaiter().wait(for: [twice], timeout: 20), .completed, "\(field.value ?? "nothing")")
         XCTAssertEqual(safari.state, .runningForeground)
         XCTAssertNotEqual(app.state, .runningForeground)
     }

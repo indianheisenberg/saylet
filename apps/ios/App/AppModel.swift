@@ -54,7 +54,7 @@ final class AppModel: ObservableObject {
 
     /// When the app comes to the front.
     func becameActive() {
-        obey()
+        obey(onScreen: true) // the application itself may still say it is inactive
         refresh()
     }
 
@@ -85,11 +85,11 @@ final class AppModel: ObservableObject {
     // MARK: Dictating
 
     /// A command from the keyboard. The app may only turn the microphone on while it is on the screen.
-    private func obey() {
+    private func obey(onScreen: Bool = false) {
         guard let c = bridge?.command, c.id != handled, c.isFresh() else { return }
         switch c.action {
         case .start:
-            guard mic.isOpen || UIApplication.shared.applicationState == .active else { return }
+            guard mic.isOpen || onScreen || UIApplication.shared.applicationState == .active else { return }
             handled = c.id
             if phase == .idle { start(forKeyboard: true) } else { tell() }
         case .finish: handled = c.id; finish()

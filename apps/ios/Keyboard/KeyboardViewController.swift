@@ -13,6 +13,7 @@ final class KeyboardViewController: UIInputViewController {
     override func loadView() {
         let v = ClickingView(frame: CGRect(x: 0, y: 0, width: 390, height: ClickingView.height), inputViewStyle: .keyboard)
         v.allowsSelfSizing = true
+        v.translatesAutoresizingMaskIntoConstraints = false // or its height wins over ours
         inputView = v
     }
 
@@ -56,6 +57,7 @@ final class KeyboardViewController: UIInputViewController {
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        NSLog("SAYLET keyboard size \(view.bounds.size), in \(view.superview?.bounds.size ?? .zero)")
         dictation.appeared()
         refresh()
         textDidChange(nil)

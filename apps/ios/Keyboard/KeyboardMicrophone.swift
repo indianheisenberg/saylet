@@ -159,17 +159,17 @@ final class KeyboardMicrophone: NSObject, WKScriptMessageHandler, WKUIDelegate, 
 
     private static let page = """
     <!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'"><script>
-    let run = 0, stream, ctx, node, last = 0;
+    let run = 0, stream, ctx, source, node, last = 0;
     const tell = m => webkit.messageHandlers.saylet.postMessage(m);
-    function release(s, c) {
-      if (s) s.getTracks().forEach(t => { t.onended = null; t.stop(); });
-      if (c) c.close().catch(() => {});
-    }
+    // the context stays, asleep, so that the next dictation starts sooner; only the stream is the microphone
+    function release(s) { if (s) s.getTracks().forEach(t => { t.onended = null; t.stop(); }); }
     function stop() {
       run = 0;
-      if (node) node.onaudioprocess = null;
-      release(stream, ctx);
-      stream = ctx = node = undefined;
+      if (node) { node.onaudioprocess = null; node.disconnect(); }
+      if (source) source.disconnect();
+      release(stream);
+      stream = source = node = undefined;
+      if (ctx) ctx.suspend().catch(() => {});
     }
     function beat() { last = Date.now(); }
     // a keyboard that is gone sends no more beats: the microphone must not stay on
@@ -178,29 +178,30 @@ final class KeyboardMicrophone: NSObject, WKScriptMessageHandler, WKUIDelegate, 
       stop();
       run = id;
       beat();
-      let s, c;
+      let s;
       try {
         // plain sound: cancelling "noise" would cancel whispering
         s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true } });
         if (run !== id) return release(s);
-        c = new AudioContext();
-        await c.resume();
-        if (run !== id) return release(s, c);
-        stream = s; ctx = c;
+        if (!ctx || ctx.state === 'closed') ctx = new AudioContext();
+        await ctx.resume();
+        if (run !== id) return release(s);
+        stream = s;
         s.getTracks()[0].onended = () => { if (run === id) { tell({ run: id, error: 'ended' }); stop(); } };
-        node = c.createScriptProcessor(2048, 1, 1);
+        node = ctx.createScriptProcessor(2048, 1, 1);
         node.onaudioprocess = e => {
           if (run !== id) return;
           const f = e.inputBuffer.getChannelData(0), b = new Uint8Array(f.length * 2), v = new DataView(b.buffer);
           for (let i = 0; i < f.length; i++) v.setInt16(i * 2, Math.max(-1, Math.min(1, f[i])) * 32767, true);
           let t = '';
           for (let i = 0; i < b.length; i++) t += String.fromCharCode(b[i]);
-          tell({ run: id, pcm: btoa(t), rate: c.sampleRate });
+          tell({ run: id, pcm: btoa(t), rate: ctx.sampleRate });
         };
-        c.createMediaStreamSource(s).connect(node);
-        node.connect(c.destination); // or it isn't called; it stays silent
+        source = ctx.createMediaStreamSource(s);
+        source.connect(node);
+        node.connect(ctx.destination); // or it isn't called; it stays silent
       } catch (e) {
-        release(s, c);
+        release(s);
         if (run === id) { run = 0; tell({ run: id, error: String(e) }); }
       }
     }
