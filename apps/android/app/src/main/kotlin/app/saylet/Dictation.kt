@@ -116,8 +116,7 @@ class Dictation(private val app: App) {
             else -> {
                 val target = screen?.target ?: ""
                 val typed = screen?.insert(r.text) ?: false
-                val keep = app.settings.keepHistory
-                if (keep) app.history.add(r.text, r.lang, target, ms)
+                val keep = app.settings.keepHistory && runCatching { app.history.add(r.text, r.lang, target, ms) }.isSuccess // or the storage is full
                 if (!typed) {
                     if (!keep) app.copy(r.text)
                     screen?.say(if (keep) "No text field here. Your words are in Saylet's history" else "No text field here. Your words are copied")

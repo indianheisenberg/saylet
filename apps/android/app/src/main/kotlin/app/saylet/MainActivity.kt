@@ -267,7 +267,7 @@ class MainActivity : Activity() {
             listOf(button("Allow", main = true) { requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 1) })
         }
         val access = step(buttonOn(), "Floating button", "Turn on Saylet under Accessibility. It uses this only to notice when a text field is active and to type your words into it. What is on your screen isn't saved or sent.") {
-            val open = button("Open settings", main = micAllowed()) { startActivity(Intent(ACTION_ACCESSIBILITY_SETTINGS)) }
+            val open = button("Open settings", main = micAllowed()) { go(Intent(ACTION_ACCESSIBILITY_SETTINGS)) }
             // apps that don't come from a store are held back from this setting at first
             if (Build.VERSION.SDK_INT < 33) listOf(open) else listOf(open,
                 soft("If Android says “Restricted setting”: open App info, tap ⋮ at the top right, choose “Allow restricted settings”, then try again."),
@@ -368,7 +368,7 @@ class MainActivity : Activity() {
     private fun menu(at: View, e: Entry) = PopupMenu(this, at).apply {
         menu.add("Copy").setOnMenuItemClickListener { copy(e); true }
         menu.add("Share").setOnMenuItemClickListener {
-            startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, e.text), null)); true
+            go(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, e.text), null)); true
         }
         menu.add("Delete").setOnMenuItemClickListener { app.history.delete(e.id); true }
     }.show()
@@ -498,7 +498,7 @@ class MainActivity : Activity() {
             section("Button"),
             soft("Drag it to where it's out of your way. While you hold it, slide your finger away to cancel."),
             soft("If the button disappears after a while, your phone is closing Saylet to save battery. Allow it to run in the background."),
-            button("Battery settings") { startActivity(Intent(ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }.hug(),
+            button("Battery settings") { go(Intent(ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }.hug(),
             section("History"),
             toggle("Keep a history", "Text only, on this device only. Never from password fields.", settings.keepHistory) { settings.keepHistory = it },
             button("Delete all history") {
@@ -511,11 +511,13 @@ class MainActivity : Activity() {
             soft("Your voice is turned into text on this device. Recordings are never saved, and your words, dictionary and snippets are never sent anywhere. Saylet goes online only to look for a new version, and to download a version or a language you asked for."),
             section("About"),
             soft("Saylet ${BuildConfig.VERSION_NAME}. Free and open source, under the Apache License 2.0. Speech recognition by TinyASR; voice detection by Silero VAD; fonts Figtree and EB Garamond; icons by Lucide."),
-            button("Source code") { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/indianheisenberg/saylet"))) }.hug(),
+            button("Source code") { go(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/indianheisenberg/saylet"))) }.hug(),
         )
     }
 
-    private fun openAppInfo() = startActivity(Intent(ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
+    private fun openAppInfo() = go(Intent(ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
+    /** Some makers leave out settings pages. */
+    private fun go(i: Intent) { try { startActivity(i) } catch (_: android.content.ActivityNotFoundException) { toast("This isn't available on your device") } }
     private fun toast(s: String) = Toast.makeText(this, s, Toast.LENGTH_LONG).show()
 
     private fun Models.State.describe() = if (this is Models.State.Downloading) "d${(part * 100).toInt()}" else javaClass.name

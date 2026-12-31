@@ -32,7 +32,6 @@ class Settings(context: Context) {
     var latin by flag("latin", true)
     var removeFillers by flag("removeFillers", true)
     var keepHistory by flag("keepHistory", true)
-    var vibrate by flag("vibrate", true)
     var checkForUpdates by flag("checkForUpdates", true)
 
     var lastUpdateCheck: Long
