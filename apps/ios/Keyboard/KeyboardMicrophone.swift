@@ -159,7 +159,7 @@ final class KeyboardMicrophone: NSObject, WKScriptMessageHandler, WKUIDelegate, 
 
     private static let page = """
     <!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'"><script>
-    let run = 0, stream, ctx, source, node, last = 0;
+    let run = 0, stream, ctx = new AudioContext(), source, node, last = 0;
     const tell = m => webkit.messageHandlers.saylet.postMessage(m);
     // the context stays, asleep, so that the next dictation starts sooner; only the stream is the microphone
     function release(s) { if (s) s.getTracks().forEach(t => { t.onended = null; t.stop(); }); }
@@ -169,8 +169,9 @@ final class KeyboardMicrophone: NSObject, WKScriptMessageHandler, WKUIDelegate, 
       if (source) source.disconnect();
       release(stream);
       stream = source = node = undefined;
-      if (ctx) ctx.suspend().catch(() => {});
+      ctx.suspend().catch(() => {});
     }
+    ctx.suspend().catch(() => {});
     function beat() { last = Date.now(); }
     // a keyboard that is gone sends no more beats: the microphone must not stay on
     setInterval(() => { if (run && Date.now() - last > 3500) stop(); }, 1000);
@@ -183,7 +184,7 @@ final class KeyboardMicrophone: NSObject, WKScriptMessageHandler, WKUIDelegate, 
         // plain sound: cancelling "noise" would cancel whispering
         s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true } });
         if (run !== id) return release(s);
-        if (!ctx || ctx.state === 'closed') ctx = new AudioContext();
+        if (ctx.state === 'closed') ctx = new AudioContext();
         await ctx.resume();
         if (run !== id) return release(s);
         stream = s;

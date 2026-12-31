@@ -1,6 +1,8 @@
 import UIKit
 
 final class KeyboardViewController: UIInputViewController {
+    private static let height: CGFloat = 270
+    private let board = UIView()
     private let bar = TalkBar()
     private let keys = KeysView()
     private var dictation: KeyboardDictation!
@@ -12,9 +14,10 @@ final class KeyboardViewController: UIInputViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = Style.paper
-        view.addSubview(bar)
-        view.addSubview(keys)
+        board.backgroundColor = Style.paper
+        view.addSubview(board)
+        board.addSubview(bar)
+        board.addSubview(keys)
         dictation = KeyboardDictation(host: view)
         dictation.changed = { [weak self] in self?.refresh() }
         dictation.level = { [weak self] in self?.bar.talk.push($0) }
@@ -31,18 +34,20 @@ final class KeyboardViewController: UIInputViewController {
         refresh()
     }
 
-    /// iOS ignores a height that is set before the keyboard is about to appear.
+    /// iOS ignores a height that is set before the keyboard is about to appear, and lets any other height win over one
+    /// that isn't required: the keyboard would grow each time it is shown.
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         guard height == nil else { return }
-        height = view.heightAnchor.constraint(equalToConstant: 270)
-        height?.priority = UILayoutPriority(999)
+        height = view.heightAnchor.constraint(equalToConstant: Self.height)
         height?.isActive = true
     }
 
     override func viewWillLayoutSubviews() {
         super.viewWillLayoutSubviews()
-        let w = view.bounds.width, h = view.bounds.height
+        // should iOS give more room than asked for, the keys stay at the bottom, where thumbs are
+        let w = view.bounds.width, h = min(view.bounds.height, Self.height)
+        board.frame = CGRect(x: 0, y: view.bounds.height - h, width: w, height: h)
         bar.frame = CGRect(x: 0, y: 2, width: w, height: 50)
         keys.frame = CGRect(x: 3, y: 52, width: w - 6, height: h - 52)
         keys.showsGlobe = needsInputModeSwitchKey

@@ -9,7 +9,7 @@ languages. No account, no subscription, and your voice never leaves your device.
 | macOS 13+ | app and menu bar icon, hold Fn | in testing |
 | Windows | tray app, hold a key | in development |
 | Android | floating microphone button | in development |
-| iOS | keyboard | in development |
+| iOS 17+ | keyboard that records in place | in testing |
 
 ## How it is built
 
@@ -26,6 +26,7 @@ known hashes.
     scripts/fetch_models.sh en,hi     # models for the tests
     cargo test -p saylet-core
     apps/macos/build.sh               # on a Mac: build/Saylet.app
+    apps/ios/setup.sh                 # on a Mac: apps/ios/Saylet.xcodeproj
 
 You need [Rust](https://rustup.rs), and for the Mac app the Xcode command line tools.
 
