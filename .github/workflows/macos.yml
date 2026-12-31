@@ -8,6 +8,7 @@ concurrency: { group: "macos-${{ github.ref }}-${{ inputs.release }}", cancel-in
 jobs:
   build:
     runs-on: macos-15
+    permissions: { contents: write }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/cache@v4
@@ -29,8 +30,13 @@ jobs:
       - run: apps/macos/screenshots.sh build/shots
       - uses: actions/upload-artifact@v4
         with: { name: Saylet-macos, path: "build/Saylet-macos.zip" }
-      - uses: actions/upload-artifact@v4
-        with: { name: screenshots, path: build/shots }
+      # The pages as pictures, on a branch of their own: what the look is now, without downloading anything.
+      - if: github.event_name == 'push' && !inputs.release
+        run: |
+          cd build/shots; git init -q -b screenshots; git add .
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Mac app at $GITHUB_SHA"
+          git push -qf "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" screenshots
+        env: { TOKEN: "${{ github.token }}" }
       - name: Disk image
         if: inputs.release
         run: |
