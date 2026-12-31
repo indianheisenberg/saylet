@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Net;
 using System.Net.Http;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Saylet;
@@ -28,15 +29,16 @@ static class Web
         return await r.Content.ReadAsStringAsync();
     }
 
-    public static async Task Download(string url, string path, long bytes, Action<double> progress)
+    public static async Task Download(string url, string path, long bytes, Action<double> progress, CancellationToken cancel = default)
     {
-        using var r = await client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead);
+        using var r = await client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, cancel);
         r.EnsureSuccessStatusCode();
         using var from = await r.Content.ReadAsStreamAsync();
         using var to = File.Create(path);
         var buffer = new byte[1 << 16];
         for (long done = 0; ;)
         {
+            cancel.ThrowIfCancellationRequested();
             var read = from.ReadAsync(buffer, 0, buffer.Length);
             if (await Task.WhenAny(read, Task.Delay(30000)) != read) throw new HttpRequestException("The connection stalled");
             var n = await read;

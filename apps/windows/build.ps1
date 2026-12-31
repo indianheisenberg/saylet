@@ -1,6 +1,6 @@
 # Builds build\Saylet-windows-setup.exe, and the app itself in build\windows.
 # $env:VERSION: such as v1.2.3 (default: the one in Saylet.csproj).
-# Needs Rust, the .NET SDK, Git for Windows, and Inno Setup 6.
+# Needs Rust, CMake, Visual Studio's C++ tools, the .NET SDK, Git for Windows, and Inno Setup 6.
 $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot
 $root = Resolve-Path "$here\..\.."
@@ -12,7 +12,12 @@ New-Item -ItemType Directory -Force "$out\models", "$out\fonts" | Out-Null
 
 # the C runtime goes into the DLL, so the app needs no Visual C++ package
 $env:RUSTFLAGS = '-C target-feature=+crt-static'
-Run cargo rustc -p saylet-core --release --target x86_64-pc-windows-msvc --crate-type cdylib
+# the optional larger model's engine
+$large = "$root\target\x86_64-pc-windows-msvc\large"
+Run cmake -S engine\large -B $large -A x64 -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded | Out-Null
+Run cmake --build $large --config Release --parallel --target saylet_large | Out-Null
+$link = @(Get-ChildItem $large -Recurse -Filter *.lib | ForEach-Object { '-L', "native=$($_.DirectoryName)", '-l', "static=$($_.BaseName)" }) + '-l', 'advapi32'
+Run cargo rustc -p saylet-core --release --features large --target x86_64-pc-windows-msvc --crate-type cdylib '--' @link
 Copy-Item target\x86_64-pc-windows-msvc\release\saylet_core.dll $out
 
 $options = if ($env:VERSION) { "-p:Version=$($env:VERSION.TrimStart('v'))" } else { @() }

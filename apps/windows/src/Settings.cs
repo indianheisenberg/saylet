@@ -18,6 +18,8 @@ sealed class Settings
     public string Dictionary { get; set; } = "";
     public List<Snippet> Snippets { get; set; } = new();
     public bool RemoveFillers { get; set; } = true;
+    /// Use the larger model for mixed Hindi and English.
+    public bool LargeModel { get; set; }
     /// Write Hindi in its own script rather than in English letters.
     public bool OwnScript { get; set; }
     public bool Sounds { get; set; } = true;

@@ -13,6 +13,8 @@ namespace Saylet;
 
 sealed class Language { public string code { get; set; } = ""; public string name { get; set; } = ""; public string file { get; set; } = ""; }
 sealed class ModelFile { public string name { get; set; } = ""; public long bytes { get; set; } public string url { get; set; } = ""; }
+/// The optional larger model.
+sealed class LargeModel { public bool available { get; set; } public bool installed { get; set; } public ModelFile file { get; set; } = new(); }
 sealed class CoreException(string message) : Exception(message);
 
 sealed class Heard { public string text { get; set; } = ""; public string lang { get; set; } = ""; public bool undo { get; set; } }
@@ -31,6 +33,9 @@ sealed class Core
     [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)] static extern IntPtr saylet_missing(IntPtr e, [MarshalAs(UnmanagedType.LPUTF8Str)] string langs);
     [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)] static extern IntPtr saylet_install(IntPtr e, [MarshalAs(UnmanagedType.LPUTF8Str)] string name, [MarshalAs(UnmanagedType.LPUTF8Str)] string path);
     [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)] static extern IntPtr saylet_prepare(IntPtr e, [MarshalAs(UnmanagedType.LPUTF8Str)] string langs);
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)] static extern IntPtr saylet_large_status(IntPtr e);
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)] static extern IntPtr saylet_large_use(IntPtr e, uint on);
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)] static extern IntPtr saylet_large_remove(IntPtr e);
     [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)] static extern IntPtr saylet_session_begin(IntPtr e, [MarshalAs(UnmanagedType.LPUTF8Str)] string langs, [MarshalAs(UnmanagedType.LPUTF8Str)] string dictionary, uint flags);
     [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)] static extern void saylet_session_push(IntPtr s, float[] pcm, UIntPtr n);
     [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)] static extern IntPtr saylet_session_finish(IntPtr s);
@@ -91,6 +96,10 @@ sealed class Core
     public List<ModelFile> Missing(IEnumerable<string> langs) => Read<Lists>(saylet_missing(engine, Join(langs))).files!;
     public Task Install(string name, string path) => Run(() => Read<Failure>(saylet_install(engine, name, path)));
     public Task Prepare(IEnumerable<string> langs) => Run(() => Read<Failure>(saylet_prepare(engine, Join(langs))));
+
+    public LargeModel Large() => Read<LargeModel>(saylet_large_status(engine));
+    public Task UseLarge(bool on) => Run(() => Read<Failure>(saylet_large_use(engine, on ? 1u : 0)));
+    public Task RemoveLarge() => Run(() => Read<Failure>(saylet_large_remove(engine)));
 
     /// A dictation while it is spoken. Push from the microphone's thread; Finish or Free once, after the last Push.
     public sealed class Session(Core core, IEnumerable<string> langs, string dictionary, bool removeFillers, bool latin)

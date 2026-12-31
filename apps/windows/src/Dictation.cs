@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Media;
 using System.Net.Http;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Threading;
 
@@ -26,6 +27,14 @@ sealed class Dictation
 
     public Models State { get; private set; } = Models.Loading;
     public string Problem { get; private set; } = "";
+    /// The optional larger model. Off: it is on this PC, but not used.
+    public enum Large { Unavailable, NotAdded, Downloading, Loading, On, Off, Failed }
+    public Large LargeState { get; private set; } = Large.Unavailable;
+    public string LargeProblem { get; private set; } = "";
+    public double LargeDone { get; private set; }
+    public long LargeBytes { get; private set; }
+    CancellationTokenSource largeWork = new();
+
     /// The language being added, and how far it is.
     public (string code, double done)? Adding { get; private set; }
     public bool IsRecording => now != null;
@@ -52,7 +61,9 @@ sealed class Dictation
         Inserter = new Inserter(window, Keys, () => IsRecording);
         begin.Tick += (_, _) => { begin.Stop(); if (now != null) now.Waited = true; ShowListening(); };
         limit.Tick += (_, _) => { Keys.Reset(); Finish(); };
+        Inserter.LookAhead(); // the first time is slow
         Load();
+        SetLarge(settings.LargeModel);
     }
 
     // MARK: Models
@@ -127,6 +138,71 @@ sealed class Dictation
         if (now.Count > 0) Settings.Languages = now; // at least one stays on
         Settings.Save();
         Load();
+    }
+
+    /// Turns the larger model on, downloading it first if it isn't here, or off.
+    public async void SetLarge(bool on)
+    {
+        largeWork.Cancel();
+        var cancel = (largeWork = new()).Token;
+        void Now(Large state, string problem = "")
+        {
+            if (cancel.IsCancellationRequested) return;
+            (LargeState, LargeProblem) = (state, problem);
+            Changed?.Invoke();
+        }
+        if (Settings.LargeModel != on)
+        {
+            Settings.LargeModel = on;
+            Settings.Save();
+        }
+        try
+        {
+            var large = Core.Large();
+            LargeBytes = large.file.bytes;
+            // its engine is built for processors with AVX2 (since about 2013)
+            if (!large.available || LargeBytes == 0 || !Native.HasAvx2) return;
+            if (!on)
+            {
+                Now(large.installed ? Large.Off : Large.NotAdded);
+                await Core.UseLarge(false);
+                return;
+            }
+            if (!large.installed)
+            {
+                LargeDone = 0;
+                Now(Large.Downloading);
+                var path = Path.Combine(Paths.Local, "large.download"); // not in the temporary folder: it is big
+                try
+                {
+                    await Web.Download(large.file.url, path, LargeBytes, p =>
+                    {
+                        if ((int)(p * 100) == (int)(LargeDone * 100)) return;
+                        LargeDone = p;
+                        Now(Large.Downloading);
+                    }, cancel);
+                    Now(Large.Loading);
+                    await Core.Install(large.file.name, path);
+                }
+                finally { Paths.Try(() => File.Delete(path)); }
+            }
+            cancel.ThrowIfCancellationRequested();
+            Now(Large.Loading);
+            await Core.UseLarge(true);
+            Now(Large.On);
+        }
+        catch (Exception e) when (e is CoreException or IOException or UnauthorizedAccessException or HttpRequestException or OperationCanceledException)
+        {
+            Now(Large.Failed, e is CoreException ? e.Message : "The larger model couldn't be downloaded. Check the internet connection and the free disk space, and try again.");
+        }
+    }
+
+    public async void RemoveLarge()
+    {
+        SetLarge(false);
+        try { await Core.RemoveLarge(); LargeState = Large.NotAdded; }
+        catch (CoreException e) { (LargeState, LargeProblem) = (Large.Failed, e.Message); }
+        Changed?.Invoke();
     }
 
     // MARK: Dictating

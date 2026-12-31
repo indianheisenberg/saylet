@@ -36,7 +36,7 @@ static class EndToEnd
         using var image = new Bitmap(b.Width, b.Height);
         using (var g = Graphics.FromImage(image)) g.CopyFromScreen(b.Location, Point.Empty, b.Size);
         image.Save(Path.Combine(shots, name + ".png"), ImageFormat.Png);
-        if (!Peek || name is not ("dark" or "home")) return;
+        if (!Peek || name is not ("dark" or "languages")) return;
         using var s = new MemoryStream();
         image.Save(s, ImageFormat.Jpeg);
         Console.WriteLine($"JPEG {name} {Convert.ToBase64String(s.ToArray())}");

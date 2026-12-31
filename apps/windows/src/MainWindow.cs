@@ -253,6 +253,8 @@ sealed class MainWindow
 
     void LanguagesPage()
     {
+        Get<Button>("LargeButton").Click += (_, _) => LargeClicked();
+        Get<CheckBox>("LargeOn").Click += (_, _) => d.SetLarge(d.LargeState != Dictation.Large.On);
         Get<TextBox>("FindLanguage").TextChanged += (_, _) => ShowLanguages();
         OnRow("Languages", Get<ItemsControl>, async (what, item) =>
         {
@@ -262,8 +264,40 @@ sealed class MainWindow
         });
     }
 
+    void ShowLarge()
+    {
+        var state = d.LargeState;
+        Get<Border>("Large").Visibility = state == Dictation.Large.Unavailable ? Visibility.Collapsed : Visibility.Visible;
+        Text("LargeNote").Text = state == Dictation.Large.Failed ? d.LargeProblem : "It can make Saylet slow: text may take several seconds to appear, and it uses about 1 GB of memory while it's on.";
+        var (b, on, bar) = (Get<Button>("LargeButton"), Get<CheckBox>("LargeOn"), Get<ProgressBar>("LargeBar"));
+        b.Content = state switch
+        {
+            Dictation.Large.NotAdded => $"Add ({d.LargeBytes / 1e6:0} MB)", Dictation.Large.Downloading => $"Cancel ({d.LargeDone:P0})", Dictation.Large.Loading => "Getting ready…",
+            Dictation.Large.Failed => "Try again", _ => "Remove",
+        };
+        b.IsEnabled = state != Dictation.Large.Loading;
+        on.Visibility = state is Dictation.Large.On or Dictation.Large.Off ? Visibility.Visible : Visibility.Collapsed;
+        on.IsChecked = state == Dictation.Large.On;
+        bar.Visibility = state == Dictation.Large.Downloading ? Visibility.Visible : Visibility.Collapsed;
+        bar.Value = d.LargeDone;
+    }
+
+    void LargeClicked()
+    {
+        switch (d.LargeState)
+        {
+            case Dictation.Large.NotAdded:
+                if (MessageBox.Show(w, $"Download the larger model ({d.LargeBytes / 1e6:0} MB)?\n\nEvery dictation in Hindi or English will use it, and will be slower. You can turn it off at any time.", "Saylet", MessageBoxButton.OKCancel) == MessageBoxResult.OK) d.SetLarge(true);
+                break;
+            case Dictation.Large.Failed: d.SetLarge(true); break;
+            case Dictation.Large.Downloading: d.SetLarge(false); break;
+            default: d.RemoveLarge(); break;
+        }
+    }
+
     void ShowLanguages()
     {
+        ShowLarge();
         var find = Get<TextBox>("FindLanguage").Text.Trim();
         // the ones there already come first
         Get<ItemsControl>("Languages").ItemsSource = Core.Languages

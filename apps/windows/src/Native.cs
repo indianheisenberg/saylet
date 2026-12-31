@@ -100,6 +100,9 @@ static class Native
         return (info.work, GetDpiForMonitor(monitor, 0, out var dpi, out _) == 0 ? dpi / 96.0 : 1);
     }
 
+    [DllImport("kernel32")] static extern bool IsProcessorFeaturePresent(uint feature);
+    public static bool HasAvx2 => IsProcessorFeaturePresent(40);
+
     [DllImport("dwmapi")] public static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
 
     // Clipboard
