@@ -1,6 +1,6 @@
 name: macOS
 on:
-  push: { branches: [main, core-api], paths: [apps/macos/**, core/**, engine/**, assets/**, scripts/**, Cargo.*, .github/workflows/macos.yml] }
+  push: { branches: [main], paths: [apps/macos/**, core/**, engine/**, assets/**, scripts/**, Cargo.*, .github/workflows/macos.yml] }
   pull_request: { paths: [apps/macos/**, core/**, engine/**, assets/**, scripts/**, Cargo.*, .github/workflows/macos.yml] }
   workflow_call: { inputs: { release: { type: boolean, default: false } } }
 permissions: { contents: read }
