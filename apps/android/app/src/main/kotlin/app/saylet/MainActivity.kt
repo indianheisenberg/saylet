@@ -58,6 +58,7 @@ class MainActivity : Activity() {
     /** Brings the page in front up to date after something changed. */
     private var refresh: () -> Unit = {}
     private val changed: () -> Unit = { refresh() }
+    private var fillLists: () -> Unit = {} // of the languages page
     private val wide get() = resources.configuration.screenWidthDp >= 720
 
     override fun onCreate(saved: Bundle?) {
@@ -440,34 +441,47 @@ class MainActivity : Activity() {
 
     // MARK: languages
 
+    /** Some languages share a file, which may be here already. */
+    private fun size(l: Language): String {
+        val bytes = app.models.core.missing(listOf(l.code)).sumOf { it.bytes }
+        return if (bytes == 0L) "No download needed" else "${(bytes + 500_000) / 1_000_000} MB, downloaded once"
+    }
+
     private fun languages(): View {
         val status = FrameLayout(this)
-        val list = column()
+        val own = column()
+        val others = column()
         val search = input("Search languages")
-        fun fillList() {
+        fun fill(list: LinearLayout, languages: List<Language>) {
             list.removeAllViews()
             val mine = settings.languages
-            val query = search.text.toString().trim()
-            val all = Core.languages.sortedBy { it.code !in mine }.filter { it.name.contains(query, ignoreCase = true) }
-            all.forEachIndexed { i, l ->
+            languages.forEachIndexed { i, l ->
                 val on = l.code in mine
-                val inside = l.code == "en" || l.code == "hi"
-                val about = soft(if (inside) "Built in" else if (on) "Added" else "About 35 MB, downloaded once")
-                val act = if (on) button("Remove") { settings.languages = mine - l.code; app.models.load(); fillList() }
-                else button("Add") { settings.languages = mine + l.code; app.models.load(); fillList() }
+                val about = soft(if (l.builtIn) (if (on) "Built in" else "Built in, turned off") else if (on) "Added" else size(l))
+                val act = button(if (on) (if (l.builtIn) "Turn off" else "Remove") else if (l.builtIn) "Turn on" else "Add") {
+                    settings.languages = if (on) mine - l.code else mine + l.code
+                    app.models.load()
+                    fillLists()
+                }
                 act.contentDescription = "${act.text} ${l.name}"
-                val views = if (on && mine.size == 1) arrayOf(column(label(l.name, 16f, 500), about).fill()) else arrayOf(column(label(l.name, 16f, 500), about).fill(), act)
-                list.addView(row(*views).apply {
-                    background = RowShape(this@MainActivity, i == 0, i == all.lastIndex)
+                val name = column(label(l.name, 16f, 500), about).fill()
+                // the last one stays
+                list.addView(row(*(if (on && mine.size == 1) arrayOf(name) else arrayOf(name, act))).apply {
+                    background = RowShape(this@MainActivity, i == 0, i == languages.lastIndex)
                     setPaddingRelative(px(18), px(8), px(12), px(8))
                     minimumHeight = px(64)
                 })
             }
         }
+        fillLists = {
+            val (theirs, rest) = Core.languages.partition { it.builtIn || it.code in settings.languages }
+            fill(own, theirs)
+            fill(others, rest.filter { it.name.contains(search.text.toString().trim(), ignoreCase = true) })
+        }
         search.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
             override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
-            override fun afterTextChanged(s: Editable?) = fillList()
+            override fun afterTextChanged(s: Editable?) = fillLists()
         })
         refresh = {
             status.removeAllViews()
@@ -475,10 +489,10 @@ class MainActivity : Activity() {
             status.visibility = if (status.childCount > 0) View.VISIBLE else View.GONE
         }
         refresh()
-        fillList()
+        fillLists()
         return page(heading("Languages"), soft("Keep only the languages you speak. With several, Saylet notices which one you are speaking each time. One alone is the most reliable."),
             status, toggle("Write Hindi in English letters", "“main theek hoon” instead of “मैं ठीक हूँ”", settings.latin) { settings.latin = it },
-            search, list)
+            own, section("Add a language"), search, others)
     }
 
     // MARK: settings

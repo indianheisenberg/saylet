@@ -4,7 +4,7 @@ import java.io.File
 import java.io.IOException
 import org.json.JSONObject
 
-class Language(val code: String, val name: String)
+class Language(val code: String, val name: String, val builtIn: Boolean)
 
 class ModelFile(val name: String, val bytes: Long, val url: String)
 
@@ -46,7 +46,7 @@ class Core(modelsFolder: File, threads: Int) {
 
         val languages: List<Language> by lazy {
             val l = parse(languages()).getJSONArray("languages")
-            List(l.length()) { l.getJSONObject(it).run { Language(getString("code"), getString("name")) } }
+            List(l.length()) { l.getJSONObject(it).run { Language(getString("code"), getString("name"), getBoolean("built_in")) } }
         }
 
         fun name(code: String) = languages.find { it.code == code }?.name ?: code

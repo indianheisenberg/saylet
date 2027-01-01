@@ -11,7 +11,11 @@ class Settings(context: Context) {
 
     /** Only what the user speaks: with several, the spoken one is detected each time. */
     var languages: List<String>
-        get() = (p.getString("languages", null) ?: "en,hi").split(",").filter { it.isNotEmpty() }
+        get() {
+            // an update may have dropped a language
+            val known = (p.getString("languages", null) ?: "").split(",").filter { c -> Core.languages.any { it.code == c } }
+            return known.ifEmpty { Core.languages.filter { it.builtIn }.map { it.code } }
+        }
         set(v) = p.edit().putString("languages", v.joinToString(",")).apply()
 
     var dictionary: String
