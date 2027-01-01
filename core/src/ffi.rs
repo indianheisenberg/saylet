@@ -58,7 +58,7 @@ pub unsafe extern "C" fn saylet_string_free(s: *mut c_char) {
 #[unsafe(no_mangle)]
 pub extern "C" fn saylet_languages() -> *mut c_char {
     answer(|| {
-        let l: Vec<_> = catalog::LANGUAGES.iter().map(|(c, n, f)| format!("{{\"code\":{},\"name\":{},\"file\":{}}}", json(c), json(n), json(f))).collect();
+        let l: Vec<_> = crate::offered().into_iter().map(|(c, n, f, b)| format!("{{\"code\":{},\"name\":{},\"file\":{},\"built_in\":{b}}}", json(c), json(n), json(f))).collect();
         Ok(format!("{{\"languages\":[{}]}}", l.join(",")))
     })
 }
