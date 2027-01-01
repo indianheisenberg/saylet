@@ -16,6 +16,7 @@ jobs:
       - uses: actions/cache@v4
         with: { path: models, key: "web-models-${{ hashFiles('core/src/catalog.rs') }}" }
       - run: website/build.sh
+      - run: node website/stamp.mjs "${GITHUB_SHA::12}"
       - uses: actions/upload-pages-artifact@v4
         with: { path: website/public, retention-days: 1 }
   publish:
