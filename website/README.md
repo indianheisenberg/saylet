@@ -1,6 +1,6 @@
 # Website
 
-The landing page: plain HTML, CSS and JavaScript in `public/`. Only the demo needs building. `.github/workflows/website.yml`
+The landing page: plain HTML, CSS and JavaScript in `public/`. Only the demo and the animations need building. `.github/workflows/website.yml`
 publishes it to GitHub Pages on every push to `main` that changes it, or the speech engine.
 
 Repository settings > Pages > Source must be GitHub Actions. Before each release, check that the page and `privacy.html` are
@@ -11,6 +11,12 @@ To see it locally: `website/build.sh`, then `python3 -m http.server -d website/p
 
 Publishing adds `?v=<commit>` to the stylesheet and script addresses (`stamp.mjs`), so a returning visitor's browser can't mix
 old and new files. List new ones there.
+
+## The animations
+
+`motion/` is the 3D and the movement, made with three.js and GSAP (under GSAP's own no-charge license), and bundled into
+`public/motion/motion.js` by `build.sh`. The page loads it last and works without it: no WebGL, no script, or a visitor who
+asked for less motion still gets every word. After a change: `npm run build` in `motion/`.
 
 ## The demo
 
