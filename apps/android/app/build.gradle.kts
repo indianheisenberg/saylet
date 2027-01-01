@@ -23,6 +23,8 @@ android {
         versionCode = version.split(".").map(String::toInt).let { (a, b, c) -> a * 1_000_000 + b * 1_000 + c }.coerceAtLeast(1)
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk { abiFilters += targets.keys }
+        // -Pplay: the copy for Google Play, which updates only through Play
+        buildConfigField("boolean", "PLAY", "${providers.gradleProperty("play").isPresent}")
         externalNativeBuild {
             cmake { arguments += "-DCORE_TARGET_DIR=$repo/target"; arguments += "-DANDROID_STL=none" }
         }

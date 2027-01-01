@@ -19,6 +19,8 @@ You need [Rust](https://rustup.rs), JDK 17 or later and the Android SDK (`ANDROI
     rustup target add aarch64-linux-android x86_64-linux-android
     cd apps/android && ./gradlew assembleRelease
 
+`./gradlew -Pplay bundleRelease` makes the copy for Google Play: the same app, without looking for new versions itself.
+
 The first build downloads the English and Hindi models. `emulator-test.sh` runs the tests on an emulator.
 
 ## Signing

@@ -45,6 +45,15 @@ jobs:
           if [ "${{ inputs.release }}" = true ] && ! grep -q 'DN: CN=Saylet' cert.txt; then echo "Not signed with the release key"; exit 1; fi
       - uses: actions/upload-artifact@v4
         with: { name: "${{ inputs.release && 'release-android' || 'Saylet-android' }}", path: out/Saylet-android.apk }
+      - name: Copy for Google Play
+        working-directory: apps/android
+        run: |
+          ./gradlew --no-daemon -PappVersion=${VERSION:-0.1.0} -Pplay bundleRelease
+          cp app/build/outputs/bundle/release/app-release.aab $GITHUB_WORKSPACE/out/Saylet-play.aab
+          ls -l $GITHUB_WORKSPACE/out
+          keytool -printcert -jarfile $GITHUB_WORKSPACE/out/Saylet-play.aab | grep -E 'Owner|SHA256:'
+      - uses: actions/upload-artifact@v4
+        with: { name: Saylet-play, path: out/Saylet-play.aab }
       - uses: actions/upload-artifact@v4
         with: { name: android-test-apks, path: "out/[dt]e*.apk", retention-days: 3 }
   test:
@@ -76,6 +85,6 @@ jobs:
           import base64, glob, io, os
           from PIL import Image
           for f in sorted(glob.glob("shots/*.png")):
-              im = Image.open(f).convert("RGB"); im.thumbnail((900, 900)); b = io.BytesIO(); im.save(b, "JPEG", quality=60)
+              im = Image.open(f).convert("RGB"); im.thumbnail((2560, 2560)); b = io.BytesIO(); im.save(b, "JPEG", quality=88)
               print("SHOT", os.path.basename(f)[:-4]); print(base64.b64encode(b.getvalue()).decode()); print("ENDSHOT")
           P
