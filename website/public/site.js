@@ -51,7 +51,7 @@ async function downloads() {
     $(os).parentNode.prepend($(os));
     for (const a of document.querySelectorAll('.main')) a.textContent = `Download for ${NAMES[os]}`;
     const others = Object.keys(NAMES).filter(n => n !== os).map(n => NAMES[n]);
-    $('also').replaceChildren('Also for ', link(`${others[0]}, ${others[1]} and ${others[2]}`, '#download'), '.');
+    $('also').replaceChildren('Also for ', link(`${others[0]}, ${others[1]} and ${others[2]}`, '#download'));
   }
   const store = $('ios').dataset.store;
   if (store) offer('ios', 'Get the app', store, /testflight/.test(store) ? 'Test version, through TestFlight' : 'On the App Store');
@@ -71,26 +71,29 @@ async function downloads() {
   for (const os in FILES) {
     const found = pick(releases, FILES[os]);
     if (!found) {
-      $(os).querySelector('.get').textContent = 'Not ready yet';
+      $(os).querySelector('.get').textContent = 'Coming soon';
+      if (os === mine()) $('also').textContent = `Coming soon to ${NAMES[os]}`;
       continue;
     }
     any = true;
+    if (os === 'macos') $('mac-help').hidden = false;
     const { file, release } = found;
     const size = `${Math.max(1, Math.round(file.size / 1e6))} MB`;
     offer(os, 'Download', file.browser_download_url, `${release.prerelease ? 'Test version' : 'Version'} ${release.tag_name.replace(/^\D+/, '')}, ${size}`);
   }
-  if (!store) $('ios').querySelector('.get').textContent = 'Not ready yet';
+  if (!store) {
+    $('ios').querySelector('.get').textContent = 'Coming soon';
+    if (os === 'ios') $('also').textContent = 'Coming soon to iPhone';
+  }
   if (!any) $('state').replaceChildren(
-    'The first versions are being built now, so there’s nothing to download yet. ',
-    link('Follow the project on GitHub', `https://github.com/${REPO}`), ' to hear when they’re out.');
+    'The first version is almost here. ', link('Follow it on GitHub', `https://github.com/${REPO}`), ' to hear when it’s out.');
 }
 downloads();
 
 // The demo in the hero: Saylet's own engine, in this browser (see engine.js).
-const NOTES = { notes: ['Saturday', 'Things to sort out before the trip. '], mail: ['To: Priya', 'Hi Priya,\n'], chat: ['Weekend plans', ''] };
 const MEGABYTES = { en: 36, hi: 34 };
 const talk = $('fn'), page = $('page');
-let app = 'notes', lang = 'en', state = 'ready'; // ready, listening, working
+let lang = 'en', state = 'ready'; // ready, listening, working
 let worker, mic, starting, since = 0, idle, limit;
 const asked = new Set(); // the languages whose model is loading or loaded
 
@@ -105,7 +108,7 @@ function become(next, text) {
   say(text);
 }
 
-const HOW = 'Hold the button while you speak, or tap it to start and stop.';
+const HOW = 'Or tap once to start, and again to stop.';
 
 async function openMic() {
   clearTimeout(idle);
@@ -149,7 +152,7 @@ function fromWorker({ data: m }) {
     if (state !== 'ready') become('ready', 'The speech engine couldn’t start. Please try again.');
   } else if ('text' in m) {
     idle = setTimeout(closeMic, 60000);
-    become('ready', m.text ? 'That was written on your device. Your voice wasn’t uploaded.' : 'Didn’t catch that. Try again, a little closer to the microphone.');
+    become('ready', m.text ? 'Written on your device. Try another.' : 'Didn’t catch that. Try again, a little closer to the microphone.');
     if (m.text) insert(m.text);
   }
 }
@@ -161,16 +164,6 @@ function insert(text) {
   page.setRangeText(space + text, from, to, 'end');
   page.scrollTop = page.scrollHeight;
   $('said').textContent = text;
-  remember(text);
-}
-
-function remember(text) {
-  const row = document.createElement('li'), time = document.createElement('span'), p = document.createElement('p');
-  time.textContent = new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(/\s/, '').toLowerCase();
-  p.textContent = text;
-  row.append(time, p);
-  $('history').prepend(row);
-  while ($('history').children.length > 3) $('history').lastChild.remove();
 }
 
 // Fetches the engine and the model, ahead of the first words if possible. What is said meanwhile waits in the worker.
@@ -237,17 +230,6 @@ function release() {
   pressed = false;
 }
 
-for (const name in NOTES) $(`tab-${name}`).addEventListener('click', () => {
-  NOTES[app][1] = page.value;
-  app = name;
-  for (const n in NOTES) $(`tab-${n}`).setAttribute('aria-pressed', n === name);
-  $('about').textContent = NOTES[name][0];
-  page.value = NOTES[name][1];
-  page.setSelectionRange(page.value.length, page.value.length);
-});
-page.value = NOTES.notes[1];
-page.setSelectionRange(page.value.length, page.value.length);
-
 $('lang').addEventListener('change', e => {
   if (state === 'listening' || state === 'working') return void (e.target.value = lang);
   lang = e.target.value;
@@ -275,3 +257,31 @@ document.addEventListener('visibilitychange', () => {
   if (state === 'ready') closeMic();
 });
 become('ready', HOW);
+
+// The before and after of a tidied sentence.
+const said = (raw) => {
+  $('tidy').classList.toggle('raw', raw);
+  $('raw').setAttribute('aria-pressed', raw);
+  $('clean').setAttribute('aria-pressed', !raw);
+};
+let tidying;
+for (const [id, raw] of [['raw', true], ['clean', false]])
+  $(id).addEventListener('click', () => { clearTimeout(tidying); said(raw); });
+if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  const seen = new IntersectionObserver(([e]) => {
+    if (!e.isIntersecting) return;
+    seen.disconnect();
+    said(true);
+    tidying = setTimeout(said, 2400, false);
+  }, { threshold: 0.6 });
+  seen.observe($('tidy'));
+}
+
+// One feature at a time, next to its picture.
+const features = [...$('tour').children];
+const feature = (on) => features.forEach((f) => {
+  f.classList.toggle('on', f === on);
+  f.querySelector('button').setAttribute('aria-expanded', f === on);
+});
+for (const f of features) f.querySelector('button').addEventListener('click', () => feature(f));
+feature(features[0]);
