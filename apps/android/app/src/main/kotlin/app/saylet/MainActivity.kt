@@ -281,11 +281,16 @@ class MainActivity : Activity() {
     private fun askAccess() {
         val about = column(
             soft("Saylet uses the AccessibilityService API to show its microphone button over other apps and to type what you say."),
-            soft("With it, Saylet sees:\n•  when a text field is active, and whether it is a password field\n•  the text in that field, to put your words in the right place\n•  which app the field is in, to show it in your history"),
+            column(soft("With it, Saylet sees:"),
+                point("when a text field is active, and whether it is a password field"),
+                point("the text in that field, to put your words in the right place"),
+                point("which app the field is in, to show it in your history"), gap = 4),
             soft("Your history is kept on this device, and you can turn it off. Nothing Saylet sees this way is sent to us or anyone else. Password fields are left alone."),
             soft("If you agree, turn on Saylet on the next screen. You can turn it off there at any time."), gap = 12)
         dialog("Let Saylet use Accessibility?", about, "Agree", "Not now") { go(Intent(ACTION_ACCESSIBILITY_SETTINGS)); true }
     }
+
+    private fun point(text: String) = row(soft("•"), soft(text).fill(), gap = 8).apply { gravity = Gravity.TOP }
 
     private fun step(done: Boolean, title: String, about: String, actions: () -> List<View>): View {
         val mark = icon(if (done) R.drawable.ic_check else R.drawable.ic_next, if (done) R.color.on_purple else R.color.soft, 20)
@@ -436,6 +441,8 @@ class MainActivity : Activity() {
     /** `save` answers whether the dialog may close. */
     private fun dialog(title: String, body: View, ok: String, no: String = "Cancel", save: () -> Boolean) {
         val d = Dialog(this)
+        d.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
+        d.setTitle(title) // for screen readers
         val buttons = row(button(no) { d.dismiss() }, button(ok, main = true) { if (save()) d.dismiss() }, gap = 10).apply { gravity = Gravity.END }
         val all = column(label(title, 20f, 600), body, buttons, gap = 18).pad(22)
         d.setContentView(ScrollView(this).apply { addView(all) })

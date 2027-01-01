@@ -246,7 +246,7 @@ class DictationTest {
             shot("accessibility")
             device.findObject(By.text("Not now")).click()
             assertTrue("saying no goes back", device.wait(Until.gone(By.textContains("AccessibilityService")), 5000))
-            assertNotNull(device.findObject(By.text("Set up Saylet")))
+            assertNotNull(device.wait(Until.findObject(By.text("Set up Saylet")), 5000))
             test.runOnMainSync { app.settings.snippets = emptyList(); app.settings.dictionary = "" }
         }
     }
