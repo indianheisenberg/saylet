@@ -104,6 +104,7 @@ function become(next, text) {
   talk.textContent = next === 'listening' ? 'Listening' : next === 'working' ? 'Writing' : 'Hold to talk';
   talk.classList.toggle('down', next === 'listening');
   talk.setAttribute('aria-disabled', next === 'working');
+  $('lang').setAttribute('aria-disabled', next !== 'ready');
   if (next !== 'listening') for (const bar of $('pill').children) bar.style.transform = '';
   say(text);
 }
@@ -230,11 +231,46 @@ function release() {
   pressed = false;
 }
 
-$('lang').addEventListener('change', e => {
-  if (state === 'listening' || state === 'working') return void (e.target.value = lang);
-  lang = e.target.value;
+// The language menu. Focus stays on the button, and `at` is the choice the arrow keys have reached.
+const menu = $('langs'), choices = [...menu.children];
+let at = 0;
+const reach = i => {
+  at = (i + choices.length) % choices.length;
+  choices.forEach((c, n) => c.classList.toggle('at', n === at));
+  $('lang').setAttribute('aria-activedescendant', choices[at].id);
+};
+const open = yes => {
+  if (yes && state !== 'ready') return;
+  menu.hidden = !yes;
+  $('lang').setAttribute('aria-expanded', yes);
+  if (yes) reach(choices.findIndex(c => c.dataset.lang === lang));
+  else $('lang').removeAttribute('aria-activedescendant');
+};
+const choose = choice => {
+  open(false);
+  if (state !== 'ready' || choice.dataset.lang === lang) return;
+  lang = choice.dataset.lang;
+  choices.forEach(c => c.setAttribute('aria-selected', c === choice));
+  $('lang').firstElementChild.textContent = choice.firstElementChild.textContent;
   if (worker) warm();
+};
+$('lang').addEventListener('click', () => open(menu.hidden));
+$('lang').addEventListener('keydown', e => {
+  const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+  if (menu.hidden ? step : step || ['Enter', ' ', 'Escape', 'Home', 'End'].includes(e.key)) e.preventDefault();
+  else return void (e.key === 'Tab' && open(false));
+  if (menu.hidden) open(true);
+  else if (step) reach(at + step);
+  else if (e.key === 'Home') reach(0);
+  else if (e.key === 'End') reach(-1);
+  else if (e.key === 'Escape') open(false);
+  else choose(choices[at]);
 });
+choices.forEach((c, i) => {
+  c.addEventListener('click', () => choose(c));
+  c.addEventListener('pointermove', () => reach(i));
+});
+addEventListener('pointerdown', e => { if (!$('pick').contains(e.target)) open(false); });
 
 talk.addEventListener('click', e => {
   if (e.detail === 0 && !e.pointerType) press(); // screen readers send a click with no press before it
