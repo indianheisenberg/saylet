@@ -14,6 +14,13 @@ struct ModelFile: Decodable {
     let url: URL
 }
 
+/// The optional larger model for mixed Hindi and English.
+struct LargeModel: Decodable {
+    let available: Bool
+    let installed: Bool
+    let file: ModelFile
+}
+
 struct CoreError: LocalizedError {
     let message: String
     var errorDescription: String? { message }
@@ -65,6 +72,10 @@ final class Core: @unchecked Sendable {
     func prepare(_ langs: [String]) throws {
         _ = try Core.decode(Empty.self, saylet_prepare(engine, langs.joined(separator: ",")))
     }
+
+    func large() throws -> LargeModel { try Core.decode(LargeModel.self, saylet_large_status(engine)) }
+    func useLarge(_ on: Bool) throws { _ = try Core.decode(Empty.self, saylet_large_use(engine, on ? 1 : 0)) }
+    func removeLarge() throws { _ = try Core.decode(Empty.self, saylet_large_remove(engine)) }
 
     func begin(_ langs: [String], dictionary: String, options: UInt32) -> LiveSession? {
         saylet_session_begin(engine, langs.joined(separator: ","), dictionary, options).map(LiveSession.init)

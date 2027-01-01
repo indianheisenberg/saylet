@@ -14,6 +14,12 @@ fn main() -> Result<(), String> {
         e.install(f, &Path::new(models).join(f))?;
     }
     e.prepare(&refs)?;
+    // with the feature `large`, and its file in the models folder
+    let large = Path::new(models).join(saylet_core::large::FILE);
+    if saylet_core::large::AVAILABLE && large.is_file() {
+        e.install(saylet_core::large::FILE, &large)?;
+        e.use_large(true)?;
+    }
     let s = Settings { langs, remove_fillers: true, spoken_commands: true, latin: true, ..Default::default() };
     for f in files {
         let b = std::fs::read(f).map_err(|e| format!("{f}: {e}"))?;

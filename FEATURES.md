@@ -39,7 +39,9 @@ The core does all of this. The app keeps dictionary and snippets, and passes bot
 - English and Hindi are built in. Others are fetched only when the person presses Add (about 35 MB each).
 - Hindi is written in Latin letters by default (`SAYLET_LATIN`), with a setting for its own script.
 - A larger model for speech that mixes Hindi and English is an optional add-on. The app says clearly that it can slow
-  the app down. Not in the core yet.
+  the app down. In the core: `saylet_large_*` (see the header), in builds with the feature `large`, linked with the
+  libraries that `engine/large` builds. Once on, it serves every dictation in English or Hindi. Dictionary words don't
+  help it recognize; corrections and snippets work as usual.
 
 ## History
 

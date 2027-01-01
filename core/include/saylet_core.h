@@ -30,6 +30,15 @@ char *saylet_prepare(const saylet_engine *e, const char *langs);
 /* 1: keep only one language pack in memory (iPhone keyboards). */
 void saylet_engine_set_low_memory(const saylet_engine *e, uint32_t on);
 
+/* The optional larger model, for speech that mixes Hindi and English. It always writes Latin letters, and it can be
+ * slow: say so before adding it. Only in builds of the core with the feature "large" (see engine/large).
+ * status: {"available":true,"installed":false,"file":{"name":"...","bytes":123,"url":"https://..."}}. To add it:
+ * download the file, saylet_install it by its name, then saylet_large_use(e, 1), which loads it (seconds) and makes
+ * every later dictation in English or Hindi use it. use with 0 frees its memory; remove also deletes the file. */
+char *saylet_large_status(const saylet_engine *e);
+char *saylet_large_use(const saylet_engine *e, uint32_t on);
+char *saylet_large_remove(const saylet_engine *e);
+
 #define SAYLET_REMOVE_FILLERS 1  /* um, uh (English) */
 #define SAYLET_SPOKEN_COMMANDS 2 /* "new line", "new paragraph", "scratch that" (English) */
 #define SAYLET_LATIN 4           /* Hindi and Marathi in Latin letters: "main theek hoon" */
