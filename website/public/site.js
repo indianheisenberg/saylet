@@ -258,24 +258,14 @@ document.addEventListener('visibilitychange', () => {
 });
 become('ready', HOW);
 
-// The before and after of a tidied sentence.
-const said = (raw) => {
-  $('tidy').classList.toggle('raw', raw);
-  $('raw').setAttribute('aria-pressed', raw);
-  $('clean').setAttribute('aria-pressed', !raw);
-};
-let tidying;
-for (const [id, raw] of [['raw', true], ['clean', false]])
-  $(id).addEventListener('click', () => { clearTimeout(tidying); said(raw); });
-if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-  const seen = new IntersectionObserver(([e]) => {
-    if (!e.isIntersecting) return;
-    seen.disconnect();
-    said(true);
-    tidying = setTimeout(said, 2400, false);
-  }, { threshold: 0.6 });
-  seen.observe($('tidy'));
-}
+// A spoken sentence, before and after. motion/ramble.js turns it into 3D blocks.
+const tidy = $('tidy');
+$('tidier').addEventListener('click', () => {
+  const raw = tidy.classList.toggle('raw');
+  $('tidier').textContent = raw ? 'Tidy it' : 'Ramble again';
+  tidy.dispatchEvent(new CustomEvent('tidy', { detail: !raw }));
+});
+$('tidier').click();
 
 // One feature at a time, next to its picture.
 const features = [...$('tour').children];
@@ -283,5 +273,16 @@ const feature = (on) => features.forEach((f) => {
   f.classList.toggle('on', f === on);
   f.querySelector('button').setAttribute('aria-expanded', f === on);
 });
-for (const f of features) f.querySelector('button').addEventListener('click', () => feature(f));
+for (const f of features) f.querySelector('button').addEventListener('click', () => {
+  feature(f);
+  $('tour').dispatchEvent(new CustomEvent('feature', { detail: f }));
+});
 feature(features[0]);
+
+// The animations come after everything else.
+addEventListener('load', () => (self.requestIdleCallback ?? setTimeout)(() => import('./motion/motion.js').catch(() => document.querySelectorAll('.orbit, .scale').forEach(el => el.classList.add('off')))));
+
+// The note on how the apps were compared closes like a tooltip.
+const tip = document.querySelector('.tip');
+addEventListener('click', e => { if (!tip.contains(e.target)) tip.open = false; });
+addEventListener('keydown', e => { if (e.key === 'Escape') tip.open = false; });

@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 
 const version = process.argv[2];
 if (!/^\w+$/.test(version ?? '')) throw new Error('Give a version');
-const expected = { 'index.html': ['style.css', 'site.js'], 'privacy.html': ['style.css'], 'site.js': ['engine.js', 'mic.js'] };
+const expected = { 'index.html': ['style.css', 'site.js'], 'privacy.html': ['style.css'], 'site.js': ['engine.js', 'mic.js', 'motion/motion.js'] };
 for (const [name, files] of Object.entries(expected)) {
   const path = new URL(`public/${name}`, import.meta.url);
   let text = readFileSync(path, 'utf8');
