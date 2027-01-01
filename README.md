@@ -11,8 +11,7 @@
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache_2.0-6A36A0)](LICENSE)
 ![Platforms: macOS, Windows, Android](https://img.shields.io/badge/platforms-macOS_%7C_Windows_%7C_Android-1A1A1A)
 
-[Website](https://saylet.app) ·
-[Try it in your browser](https://saylet.app) ·
+[Website and live demo](https://saylet.app) ·
 [Download](#download) ·
 [Benchmarks](benchmark/README.md) ·
 [Contributing](CONTRIBUTING.md)
@@ -36,8 +35,8 @@ your device.
 Double-tap instead of holding, and Saylet keeps listening until you tap again. On Mac and Windows you can change the key.
 
 > [!NOTE]
-> Saylet isn't registered with Apple or Microsoft yet, so your system shows a warning the first time you open it. The
-> [download page](https://saylet.app/#download) has the steps for each platform.
+> Saylet isn't registered with Apple or Microsoft yet, and isn't on Google Play yet, so your system may show a warning
+> the first time. The [download page](https://saylet.app/#download) has the steps for each platform.
 
 ## Features
 
@@ -104,8 +103,8 @@ One Rust core does the listening and the writing, and each platform has a thin n
 
 ```mermaid
 flowchart LR
-    apps["<b>Native apps</b><br>macOS · Windows · Android · iOS<br>key or button, microphone, typing"]
-    core["<b>core</b><br>Rust, with a C API<br>sessions, cleanup, dictionary,<br>history, updates"]
+    apps["<b>Native apps</b><br>macOS, Windows,<br>Android, iOS"]
+    core["<b>core</b><br>Rust, with a C API<br>cleanup, dictionary, history"]
     engine["<b>engine/tinyasr</b><br>speech recognition"]
     apps -- audio --> core
     core -- audio --> engine
