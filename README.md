@@ -8,7 +8,7 @@ Hindi and 21 other major languages. No account, no subscription, and your voice 
 | --- | --- | --- |
 | macOS 13+ | app and menu bar icon, hold Fn | in testing |
 | Windows | tray app, hold a key | in development |
-| Android | floating microphone button | in development |
+| Android 10+ | floating microphone button | in testing |
 | iOS | keyboard | in development |
 
 ## How it is built
