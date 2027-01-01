@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name" translatable="false">Saylet</string>
+    <string name="service_summary">Shows a microphone button when you can type, and types what you say.</string>
+    <string name="service_description">Saylet shows a floating microphone button while a text field is active. Hold it and speak, and your words are typed there.\n\nIt uses Accessibility for two things only: to notice that a text field is active, and to put your words into it. What is on your screen is not saved and never leaves your device. Password fields are left alone.</string>
+</resources>
