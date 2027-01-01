@@ -42,7 +42,9 @@ jobs:
         if: inputs.release
         run: |
           mkdir dmg; cp -R build/Saylet.app dmg/; ln -s /Applications dmg/Applications
-          hdiutil create -volname Saylet -srcfolder dmg -format UDZO -ov build/Saylet-macos.dmg
+          # "Resource busy" when the system is still looking at the new files
+          for i in 1 2 3 4 5 6; do hdiutil create -volname Saylet -srcfolder dmg -format UDZO -ov build/Saylet-macos.dmg && break; sleep 10; done
+          hdiutil verify build/Saylet-macos.dmg
       - uses: actions/upload-artifact@v4
         if: inputs.release
         with: { name: release-macos, path: "build/Saylet-macos.*", if-no-files-found: error }
