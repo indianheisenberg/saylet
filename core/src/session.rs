@@ -51,7 +51,7 @@ impl Pass {
         let m: &'static Models = unsafe { &*Arc::as_ptr(&models) };
         let mut t = Transcription::new(m, &lang, DEFAULT_BEAM)?;
         let phrases: Vec<&str> = self.dictionary.phrases.iter().map(String::as_str).collect();
-        t.set_context_phrases(&phrases, DEFAULT_CONTEXT_SCORE);
+        t.set_context_phrases(&phrases, std::env::var("SCORE").ok().and_then(|s| s.parse().ok()).unwrap_or(DEFAULT_CONTEXT_SCORE));
         t.push(&std::mem::take(&mut self.heard));
         self.running = Some(Running { t, lang, _models: models });
         Ok(())

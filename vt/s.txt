@@ -1,0 +1,16 @@
+I built Saylet because typing is slow.
+Open Saylet and hold the function key.
+Is this an issue with Saylet or with the other app?
+Saylet is built on TinyASR.
+TinyASR is a small and powerful speech to text model.
+We should improve the landing page today.
+Nobody can force push to the main branch.
+Please add a tooltip that explains how it was tested.
+Two speech to text apps are running at the same time.
+The pull request needs a passing status check before we merge it.
+Can you send me the invoice by Friday evening?
+I had a salad for lunch and it was great.
+There is a sale at the store near my house.
+Say let us go and everyone will follow.
+It is a tiny car with a very big engine.
+The ballet was late because of the rain.

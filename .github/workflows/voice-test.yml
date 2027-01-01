@@ -1,0 +1,31 @@
+name: Voice test
+on: { push: { branches: [voice-test] } }
+permissions: { contents: read }
+jobs:
+  t:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          export MACOSX_DEPLOYMENT_TARGET=13.0
+          cmake -S engine/large -B target/large -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=arm64 >/dev/null
+          cmake --build target/large -j4 --target saylet_large >/dev/null 2>&1
+          A=""; for l in $(find target/large -name '*.a'); do A="$A -C link-arg=$l"; done
+          for f in Metal MetalKit Accelerate Foundation; do A="$A -C link-arg=-framework -C link-arg=$f"; done
+          cargo rustc -q --release -p saylet-core --features large --example transcribe -- $A -C link-arg=-lc++ 2>&1 | grep -A5 ^error || true
+          cp target/release/examples/transcribe transcribe; scripts/fetch_models.sh en,hi
+      - run: |
+          say -v '?' | grep en_IN
+          for v in Rishi Samantha; do mkdir -p w/$v; n=10; while read -r l; do say -v $v -o w/$v/$n.wav --file-format=WAVE --data-format=LEI16@16000 "$l" </dev/null; n=$((n+1)); done < vt/s.txt; done
+          W=$'Saylet\nTinyASR'; G=$'\nlanding page\nforce push\nspeech to text\npull request\ntooltip'
+          for v in Rishi Samantha; do
+            echo "== $v none"; ./transcribe models en w/$v/*.wav | cut -f3,5
+            for s in 1.3 2.5 4; do echo "== $v names $s"; DICT="$W" SCORE=$s ./transcribe models en w/$v/*.wav | cut -f5; done
+            echo "== $v all 2.5"; DICT="$W$G" SCORE=2.5 ./transcribe models en w/$v/*.wav | cut -f5
+          done
+      - run: |
+          curl -sSL -o models/hinglish-apex-q5_0.bin https://github.com/indianheisenberg/saylet/releases/download/models-1/hinglish-apex-q5_0.bin
+          echo "== Rishi large"; ./transcribe models en w/Rishi/*.wav | cut -f3,5
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: transcribe, path: "transcribe\nw" }
