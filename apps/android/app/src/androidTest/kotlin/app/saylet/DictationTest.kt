@@ -153,12 +153,14 @@ class DictationTest {
             activity.findViewById<ViewGroup>(android.R.id.content).addView(secret, ViewGroup.LayoutParams(600, 200))
         }
         val password = device.wait(Until.findObject(By.desc("secret")), 5000)
-        // back and forth, because Android tells of a new field sooner or later
         repeat(5) {
-            if (it > 0) { plain.click(); button("Dictate") }
+            if (it > 0) {
+                plain.click()
+                until("the button is back", 5000) { onScreen("Dictate") }
+            }
             password.click()
             until("the password field has the cursor", 5000) { secret.isFocused }
-            until("no button is over a password", 5000) { !device.hasObject(By.desc("Dictate")) }
+            until("no button is over a password", 5000) { !onScreen("Dictate") }
         }
         test.runOnMainSync { assertFalse(app.dictation.screen!!.insert("hello")) }
         test.runOnMainSync { assertEquals("", secret.text.toString()) }
@@ -286,6 +288,12 @@ class DictationTest {
         SystemClock.sleep(700) // until the keyboard has settled
         val r: Rect = device.findObject(By.desc(name)).visibleBounds
         return r.centerX() to r.centerY()
+    }
+
+    /** Setting the service info empties the test's own list of windows, which on Android 11 can still hold a button that is gone. */
+    private fun onScreen(name: String): Boolean {
+        auto.serviceInfo = auto.serviceInfo
+        return device.hasObject(By.desc(name))
     }
 
     private var downAt = 0L
