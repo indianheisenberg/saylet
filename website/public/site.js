@@ -124,6 +124,7 @@ async function openMic() {
     if (state !== 'listening' || starting) return;
     worker.postMessage({ sound });
     const level = Math.min(1, Math.sqrt(sound.reduce((a, x) => a + x * x, 0) / sound.length) * 9);
+    dispatchEvent(new CustomEvent('voice', { detail: level })); // for motion/voice.js
     [...$('pill').children].forEach((bar, i) => { bar.style.transform = `scaleY(${0.2 + 0.8 * level * (0.45 + 0.55 * Math.random()) * (1 - Math.abs(i - 3) / 6)})`; });
   };
   return mic = { stream, context };
@@ -154,7 +155,7 @@ function fromWorker({ data: m }) {
   } else if ('text' in m) {
     idle = setTimeout(closeMic, 60000);
     become('ready', m.text ? 'Written on your device. Try another.' : 'Didn’t catch that. Try again, a little closer to the microphone.');
-    if (m.text) insert(m.text);
+    if (m.text) { insert(m.text); dispatchEvent(new Event('written')); }
   }
 }
 
@@ -316,7 +317,7 @@ for (const f of features) f.querySelector('button').addEventListener('click', ()
 feature(features[0]);
 
 // The animations come after everything else.
-addEventListener('load', () => (self.requestIdleCallback ?? setTimeout)(() => import('./motion/motion.js').catch(() => document.querySelectorAll('.orbit, .scale').forEach(el => el.classList.add('off')))));
+addEventListener('load', () => (self.requestIdleCallback ?? setTimeout)(() => import('./motion/motion.js').catch(() => { document.documentElement.classList.add('mute'); document.querySelectorAll('.orbit, .scale').forEach(el => el.classList.add('off')); })));
 
 // The note on how the apps were compared closes like a tooltip.
 const tip = document.querySelector('.tip');
