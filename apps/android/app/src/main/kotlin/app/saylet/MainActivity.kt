@@ -206,7 +206,7 @@ class MainActivity : Activity() {
         var shown = ""
         refresh = {
             // rebuilt only when it would look different, so that a text field in it keeps the keyboard
-            val now = "${micAllowed()} ${buttonOn()} ${app.models.state.describe()} ${app.updater.state.describe()}"
+            val now = "${micAllowed()} ${buttonOn()} ${app.models.state.describe()} ${app.updater.available?.version}"
             if (now != shown) {
                 shown = now
                 (trial.parent as? ViewGroup)?.removeView(trial)
@@ -306,14 +306,12 @@ class MainActivity : Activity() {
     }
 
     private fun updateCard(): View? {
-        val (text, action) = when (val s = app.updater.state) {
-            Updater.State.None -> return null
-            is Updater.State.Available -> "Saylet ${s.version} is available" to button("Update") { app.updater.install(s) }
-            is Updater.State.Fetching -> "Downloading the new version" to label("${(s.part * 100).toInt()} %", 15f, 600, R.color.on_purple)
-            Updater.State.Installing -> "Installing the new version" to null
-            is Updater.State.Failed -> s.why to button("Try again") { app.updater.check { toast(it) } }
+        val update = app.updater.available ?: return null
+        val download = button("Download") {
+            toast("When it's downloaded, open it to install")
+            go(Intent(Intent.ACTION_VIEW, Uri.parse(update.url)))
         }
-        return row(*listOfNotNull(label(text, 16f, 600, R.color.on_purple).fill(), action).toTypedArray(), gap = 12).apply {
+        return row(label("Saylet ${update.version} is available", 16f, 600, R.color.on_purple).fill(), download, gap = 12).apply {
             background = Look.round(getColor(R.color.purple), px(16).toFloat())
             pad(18, 12)
         }
@@ -522,7 +520,7 @@ class MainActivity : Activity() {
             toggle("Look for new versions", "Once a day. Nothing is installed without asking you.", settings.checkForUpdates) { settings.checkForUpdates = it },
             version,
             section("Privacy"),
-            soft("Your voice is turned into text on this device. Recordings are never saved, and your words, dictionary and snippets are never sent anywhere. Saylet goes online only to look for a new version, and to download a version or a language you asked for."),
+            soft("Your voice is turned into text on this device. Recordings are never saved, and your words, dictionary and snippets are never sent anywhere. Saylet goes online only to look for a new version, and to download a language you asked for. New versions are downloaded by your browser."),
             section("About"),
             soft("Saylet ${BuildConfig.VERSION_NAME}. Free and open source, under the Apache License 2.0. Speech recognition by TinyASR; voice detection by Silero VAD; fonts Figtree and EB Garamond; icons by Lucide."),
             button("Source code") { go(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/indianheisenberg/saylet"))) }.hug(),
@@ -535,5 +533,4 @@ class MainActivity : Activity() {
     private fun toast(s: String) = Toast.makeText(this, s, Toast.LENGTH_LONG).show()
 
     private fun Models.State.describe() = if (this is Models.State.Downloading) "d${(part * 100).toInt()}" else javaClass.name
-    private fun Updater.State.describe() = if (this is Updater.State.Fetching) "f${(part * 100).toInt()}" else javaClass.name
 }

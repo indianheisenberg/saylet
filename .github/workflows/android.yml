@@ -40,6 +40,7 @@ jobs:
           cp debug/app-debug.apk $GITHUB_WORKSPACE/out/debug.apk
           cp androidTest/debug/app-debug-androidTest.apk $GITHUB_WORKSPACE/out/test.apk
           ls -l $GITHUB_WORKSPACE/out
+          sha256sum $GITHUB_WORKSPACE/out/Saylet-android.apk
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs $GITHUB_WORKSPACE/out/Saylet-android.apk | tee cert.txt
           if [ "${{ inputs.release }}" = true ] && ! grep -q 'DN: CN=Saylet' cert.txt; then echo "Not signed with the release key"; exit 1; fi
       - uses: actions/upload-artifact@v4
