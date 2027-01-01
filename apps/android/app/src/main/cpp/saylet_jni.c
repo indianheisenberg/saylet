@@ -148,12 +148,3 @@ FN(jbyteArray, updateFind)(JNIEnv *env, jclass c, jbyteArray release, jbyteArray
     free(v);
     return give(env, found);
 }
-
-FN(jbyteArray, updateVerify)(JNIEnv *env, jclass c, jbyteArray path, jbyteArray signature) {
-    (void)c;
-    char *p = take(env, path), *s = take(env, signature);
-    char *r = saylet_update_verify(p, s);
-    free(p);
-    free(s);
-    return give(env, r);
-}

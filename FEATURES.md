@@ -56,7 +56,8 @@ The core does all of this. The app keeps dictionary and snippets, and passes bot
 - Looks for a new version by itself, shows "Update available", and installs only on a click. Can be turned off.
 - A version is one GitHub release, tag `v1.2.3`, for all platforms: `Saylet-macos.zip`, `Saylet-macos.dmg`,
   `Saylet-windows-setup.exe`, `Saylet-android.apk`, each with a `.sig` beside it.
-- Use `saylet_update_find` and `saylet_update_verify`, and install nothing that isn't signed.
+- Use `saylet_update_find` and `saylet_update_verify`, and install nothing that isn't signed. On Android the button opens the
+  download in the browser, and Android checks the signature: Play Protect distrusts apps that can install apps.
 
 ## Look
 
