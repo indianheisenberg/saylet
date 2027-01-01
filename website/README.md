@@ -29,7 +29,7 @@ Until there is one, the platform says "Not ready yet".
 
 ## Keeping it true
 
-- After `core/src/catalog.rs` changes: `node website/languages.mjs`
+- After `BUILT_IN` or `MORE` in `core/src/lib.rs` changes: `node website/languages.mjs`
 - `privacy.html` says what the apps send and fetch. Change it when they do.
 - On a custom domain, change the `indianheisenberg.github.io/saylet` addresses at the top of `index.html` and `privacy.html`.
 
