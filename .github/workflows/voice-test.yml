@@ -12,7 +12,7 @@ jobs:
           cmake --build target/large -j4 --target saylet_large >/dev/null 2>&1
           A=""; for l in $(find target/large -name '*.a'); do A="$A -C link-arg=$l"; done
           for f in Metal MetalKit Accelerate Foundation; do A="$A -C link-arg=-framework -C link-arg=$f"; done
-          cargo rustc -q --release -p saylet-core --features large --example transcribe -- $A -C link-arg=-lc++ 2>&1 | grep -A5 ^error || true
+          cargo rustc -q --release -p saylet-core --features large --example transcribe -- $A -C link-arg=-lc++ -C link-arg=$(clang -print-resource-dir)/lib/darwin/libclang_rt.osx.a 2>&1 | grep -A5 ^error || true
           cp target/release/examples/transcribe transcribe; scripts/fetch_models.sh en,hi
       - run: |
           say -v '?' | grep en_IN
