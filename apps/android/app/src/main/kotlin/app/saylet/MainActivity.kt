@@ -540,7 +540,7 @@ class MainActivity : Activity() {
             section("Privacy"),
             soft("Your voice is turned into text on this device. Recordings are never saved, and your words, dictionary and snippets are never sent anywhere. " +
                 if (BuildConfig.PLAY) "Saylet goes online only to download a language you asked for." else "Saylet goes online only to look for a new version, and to download a language you asked for. New versions are downloaded by your browser."),
-            button("Privacy policy") { go(Intent(Intent.ACTION_VIEW, Uri.parse("https://indianheisenberg.github.io/saylet/privacy.html"))) }.hug(),
+            button("Privacy policy") { go(Intent(Intent.ACTION_VIEW, Uri.parse("https://saylet.app/privacy.html"))) }.hug(),
             section("About"),
             soft("Saylet ${BuildConfig.VERSION_NAME}. Free and open source, under the Apache License 2.0. Speech recognition by TinyASR; voice detection by Silero VAD; fonts Figtree and EB Garamond; icons by Lucide."),
             button("Source code") { go(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/indianheisenberg/saylet"))) }.hug(),
