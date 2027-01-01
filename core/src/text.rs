@@ -1,4 +1,4 @@
-//! Cleanup of a transcript: filler words, spoken line breaks, the user's replacements.
+//! Cleanup of a transcript: filler words, spoken commands, the user's replacements.
 
 /// The user's dictionary, one entry per line: `word or phrase` (recognize this) or `heard => written` (replace).
 /// Blank lines and lines starting with `#` are ignored.
@@ -21,8 +21,41 @@ impl Dictionary {
                 None => d.phrases.push(line.to_string()),
             }
         }
+        // the longest match wins
+        d.replacements.sort_by_key(|r| std::cmp::Reverse(r.0.chars().count()));
         d
     }
+
+    /// Makes the replacements where whole words match, in any case. What was put in isn't looked at again.
+    pub fn replace(&self, text: &str) -> String {
+        let t: Vec<char> = text.chars().collect();
+        let from: Vec<(Vec<char>, &str)> = self.replacements.iter().map(|(a, b)| (a.chars().collect(), b.as_str())).collect();
+        let same = |a: char, b: char| a == b || a.to_lowercase().eq(b.to_lowercase());
+        let word = |c: Option<&char>| c.is_some_and(|c| in_word(*c));
+        let hit = |i: usize, f: &[char]| {
+            i + f.len() <= t.len()
+                && t[i..i + f.len()].iter().zip(f).all(|(a, b)| same(*a, *b))
+                && !(word(f.first()) && i > 0 && word(t.get(i - 1)))
+                && !(word(f.last()) && word(t.get(i + f.len())))
+        };
+        let mut out = String::with_capacity(text.len());
+        let mut i = 0;
+        while i < t.len() {
+            if let Some((f, to)) = from.iter().find(|(f, _)| hit(i, f)) {
+                out.push_str(to);
+                i += f.len();
+            } else {
+                out.push(t[i]);
+                i += 1;
+            }
+        }
+        out
+    }
+}
+
+/// Letters, digits, and the marks of Indian scripts (vowel signs, virama), which Rust doesn't all count as letters.
+fn in_word(c: char) -> bool {
+    c.is_alphanumeric() || (matches!(c, '\u{900}'..='\u{DFF}') && !matches!(c, '।' | '॥'))
 }
 
 const FILLERS: &[&str] = &["um", "umm", "uh", "uhh", "uhm", "erm", "hmm", "mhm"];
@@ -111,44 +144,59 @@ fn spoken_breaks(text: &str) -> String {
     out
 }
 
-/// Replaces whole-word, case-insensitive occurrences of `from`.
-fn replace_words(text: &str, from: &str, to: &str) -> String {
-    let t: Vec<char> = text.chars().collect();
-    let f: Vec<char> = from.chars().collect();
-    let same = |a: char, b: char| a == b || a.to_lowercase().eq(b.to_lowercase());
-    let word = |c: Option<&char>| c.is_some_and(|c| c.is_alphanumeric());
-    let mut out = String::with_capacity(text.len());
+/// "Scratch that" takes back the sentence before it (or what was said so far of its own). Returns whether it was all
+/// that was said, or took back everything and more was meant: then the last dictation is to go.
+fn scratch(text: &str) -> (String, bool) {
+    let mut out: Vec<&str> = Vec::new();
+    let mut undo = false;
+    let words: Vec<&str> = text.split(' ').filter(|w| !w.is_empty()).collect();
     let mut i = 0;
-    while i < t.len() {
-        let hit = i + f.len() <= t.len()
-            && t[i..i + f.len()].iter().zip(&f).all(|(a, b)| same(*a, *b))
-            && !(word(f.first()) && i > 0 && word(t.get(i - 1)))
-            && !(word(f.last()) && word(t.get(i + f.len())));
-        if hit {
-            out.push_str(to);
-            i += f.len();
-        } else {
-            out.push(t[i]);
-            i += 1;
+    while i < words.len() {
+        let said = bare(words[i]) == "scratch" && words.get(i + 1).is_some_and(|w| bare(w) == "that");
+        // a command stands at an end: "scratch that surface" isn't one
+        let after = i + 2 >= words.len() || words[i + 1].ends_with([',', '.', '!', '?', ';', '…']);
+        if said && after && !words[i].ends_with([',', '.']) {
+            if out.is_empty() {
+                undo = true;
+            }
+            out.pop(); // its own mark isn't the end of the sentence before
+            while out.last().is_some_and(|w| !ends_sentence(w) && !w.contains('\n')) {
+                out.pop();
+            }
+            i += 2;
+            continue;
         }
+        out.push(words[i]);
+        i += 1;
     }
-    out
+    (out.join(" "), undo && out.is_empty())
 }
 
-pub fn clean(text: &str, lang: &str, dict: &Dictionary, fillers: bool, breaks: bool) -> String {
+/// The model ends with "..." what sounds unfinished. The user let the key go, so it is finished.
+fn end(text: &str) -> String {
+    let t = text.trim_end_matches(' ');
+    match t.strip_suffix("...").or(t.strip_suffix('…')) {
+        Some(s) if !s.is_empty() => format!("{}.", s.trim_end_matches(['.', ',', ' '])),
+        _ => t.to_string(),
+    }
+}
+
+/// The cleaned text, and whether the dictation before this one is to be taken back.
+pub fn clean(text: &str, lang: &str, fillers: bool, commands: bool) -> (String, bool) {
     let mut s = text.trim().to_string();
+    let mut undo = false;
     if lang == "en" {
+        if commands {
+            (s, undo) = scratch(&s);
+        }
         if fillers {
             s = s.split('\n').map(remove_fillers).collect::<Vec<_>>().join("\n");
         }
-        if breaks {
+        if commands {
             s = s.split('\n').map(spoken_breaks).collect::<Vec<_>>().join("\n");
         }
     }
-    for (a, b) in &dict.replacements {
-        s = replace_words(&s, a, b);
-    }
-    s.trim_matches(' ').to_string()
+    (end(&s), undo)
 }
 
 #[cfg(test)]
@@ -156,7 +204,7 @@ mod tests {
     use super::*;
 
     fn c(s: &str) -> String {
-        clean(s, "en", &Dictionary::default(), true, true)
+        clean(s, "en", true, true).0
     }
 
     #[test]
@@ -167,7 +215,7 @@ mod tests {
         assert_eq!(c("The umbrella is here."), "The umbrella is here.");
         assert_eq!(c("Fine. Um, okay."), "Fine. Okay.");
         // "um" is a word in other languages (Portuguese, German)
-        assert_eq!(clean("Um dia", "pt", &Dictionary::default(), true, true), "Um dia");
+        assert_eq!(clean("Um dia", "pt", true, true).0, "Um dia");
     }
 
     #[test]
@@ -184,11 +232,36 @@ mod tests {
         let d = Dictionary::parse("# names\nSaylet\n\nsay let => Saylet\nmy email => me@example.com\n => x\nsig => Bye,\\nA");
         assert_eq!(d.phrases, ["Saylet"]);
         assert_eq!(d.replacements.len(), 3);
-        let r = |s: &str| clean(s, "en", &d, true, true);
+        let r = |s: &str| d.replace(s);
         assert_eq!(r("I use Say let. Write to my email, please"), "I use Saylet. Write to me@example.com, please");
         assert_eq!(r("signal sig"), "signal Bye,\nA");
         // other scripts
         let h = Dictionary::parse("नमस्ते => Namaste");
-        assert_eq!(clean("नमस्ते दोस्त", "hi", &h, true, true), "Namaste दोस्त");
+        assert_eq!(h.replace("नमस्ते दोस्त"), "Namaste दोस्त");
+    }
+
+    #[test]
+    fn replaces_once_and_longest_first() {
+        let d = Dictionary::parse("email => mail\nmy email => me@email.com\nका => ka");
+        assert_eq!(d.replace("My email or email."), "me@email.com or mail.");
+        assert_eq!(d.replace("काम का"), "काम ka"); // not inside a word
+        assert_eq!(d.replace("कार"), "कार");
+    }
+
+    #[test]
+    fn scratches() {
+        assert_eq!(c("Meet at five. No, at six. Scratch that."), "Meet at five.");
+        assert_eq!(c("Meet at five, scratch that, meet at six."), "meet at six.");
+        assert_eq!(c("One. Two. Scratch that. Three."), "One. Three.");
+        assert_eq!(c("Don't scratch that surface."), "Don't scratch that surface.");
+        assert_eq!(clean("Scratch that.", "en", true, true), (String::new(), true));
+        assert_eq!(clean("Hello. Scratch that.", "en", true, true), (String::new(), false));
+        assert_eq!(clean("Scratch that. Hello.", "en", true, true), ("Hello.".into(), false));
+    }
+
+    #[test]
+    fn ends() {
+        assert_eq!(c("The small dog..."), "The small dog.");
+        assert_eq!(c("..."), "...");
     }
 }

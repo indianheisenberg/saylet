@@ -34,13 +34,33 @@ enum HotKey: String, CaseIterable, Identifiable {
     }
 }
 
+/// A word to recognize (`to` is empty), a correction, or a snippet.
+struct Phrase: Codable, Identifiable, Equatable {
+    var id = UUID()
+    var from: String
+    var to: String
+
+    /// The core's format: one line each.
+    var line: String {
+        let from = from.replacingOccurrences(of: "\n", with: " ").replacingOccurrences(of: "=>", with: " ").trimmingCharacters(in: .whitespaces)
+        guard !from.isEmpty else { return "" }
+        return to.isEmpty ? from : "\(from) => \(to.replacingOccurrences(of: "\n", with: "\\n"))"
+    }
+}
+
 @MainActor
 final class Settings: ObservableObject {
     private let d = UserDefaults.standard
 
     @Published var hotKey: HotKey { didSet { d.set(hotKey.rawValue, forKey: "hotKey") } }
     @Published var languages: [String] { didSet { d.set(languages, forKey: "languages") } }
-    @Published var dictionary: String { didSet { d.set(dictionary, forKey: "dictionary") } }
+    @Published var words: [Phrase] { didSet { store(words, "words") } }
+    @Published var snippets: [Phrase] { didSet { store(snippets, "snippets") } }
+    @Published var latinHindi: Bool { didSet { d.set(latinHindi, forKey: "latinHindi") } }
+    @Published var largeModel: Bool { didSet { d.set(largeModel, forKey: "largeModel") } }
+    @Published var saveHistory: Bool { didSet { d.set(saveHistory, forKey: "saveHistory") } }
+    @Published var checkForUpdates: Bool { didSet { d.set(checkForUpdates, forKey: "checkForUpdates") } }
+    @Published var bannerClosed: Bool { didSet { d.set(bannerClosed, forKey: "bannerClosed") } }
     @Published var removeFillers: Bool { didSet { d.set(removeFillers, forKey: "removeFillers") } }
     @Published var sounds: Bool { didSet { d.set(sounds, forKey: "sounds") } }
     @Published var launchAtLogin: Bool {
@@ -54,13 +74,26 @@ final class Settings: ObservableObject {
         }
     }
 
+    /// What the core takes as its dictionary.
+    var dictionary: String { (words + snippets).map(\.line).filter { !$0.isEmpty }.joined(separator: "\n") }
+
+    private func store(_ list: [Phrase], _ key: String) { d.set(try? JSONEncoder().encode(list), forKey: key) }
+
     init() {
-        d.register(defaults: ["removeFillers": true, "sounds": true])
+        let d = UserDefaults.standard
+        func load(_ key: String) -> [Phrase] { d.data(forKey: key).flatMap { try? JSONDecoder().decode([Phrase].self, from: $0) } ?? [] }
+        d.register(defaults: ["removeFillers": true, "sounds": true, "latinHindi": true, "saveHistory": true, "checkForUpdates": true])
         hotKey = HotKey(rawValue: d.string(forKey: "hotKey") ?? "") ?? .fn
         let known = Set(Core.languages.map(\.code))
         let saved = (d.stringArray(forKey: "languages") ?? []).filter(known.contains)
         languages = saved.isEmpty ? ["en"] : saved
-        dictionary = d.string(forKey: "dictionary") ?? ""
+        words = load("words")
+        snippets = load("snippets")
+        latinHindi = d.bool(forKey: "latinHindi")
+        largeModel = d.bool(forKey: "largeModel")
+        saveHistory = d.bool(forKey: "saveHistory")
+        checkForUpdates = d.bool(forKey: "checkForUpdates")
+        bannerClosed = d.bool(forKey: "bannerClosed")
         removeFillers = d.bool(forKey: "removeFillers")
         sounds = d.bool(forKey: "sounds")
         launchAtLogin = SMAppService.mainApp.status == .enabled
