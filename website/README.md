@@ -9,6 +9,9 @@ true of it: features, history, updates, the Mac install steps.
 To see it locally: `website/build.sh`, then `python3 -m http.server -d website/public`. Browsers allow the microphone on
 `localhost` and on https only.
 
+Publishing adds `?v=<commit>` to the stylesheet and script addresses (`stamp.mjs`), so a returning visitor's browser can't mix
+old and new files. List new ones there.
+
 ## The demo
 
 It is real dictation: `demo/` compiles the apps' speech engine to WebAssembly, and `public/engine.js` runs it in a worker.
