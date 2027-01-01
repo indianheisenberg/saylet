@@ -267,15 +267,30 @@ class MainActivity : Activity() {
         val mic = step(micAllowed(), "Microphone", "To hear you. Your voice is turned into text on this device and never leaves it.") {
             listOf(button("Allow", main = true) { requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 1) })
         }
-        val access = step(buttonOn(), "Floating button", "Turn on Saylet under Accessibility. It uses this only to notice when a text field is active and to type your words into it. What is on your screen isn't saved or sent.") {
-            val open = button("Open settings", main = micAllowed()) { go(Intent(ACTION_ACCESSIBILITY_SETTINGS)) }
+        val access = step(buttonOn(), "Floating button", "The microphone button over other apps. It needs Android's Accessibility permission.") {
+            val open = button("Continue", main = micAllowed()) { askAccess() }
             // apps that don't come from a store are held back from this setting at first
-            if (Build.VERSION.SDK_INT < 33) listOf(open) else listOf(open,
+            if (BuildConfig.PLAY || Build.VERSION.SDK_INT < 33) listOf(open) else listOf(open,
                 soft("If Android says “Restricted setting”: open App info, tap ⋮ at the top right, choose “Allow restricted settings”, then try again."),
                 button("App info") { openAppInfo() })
         }
         return card(mic, line(), access, line(), modelStep(), gap = 16)
     }
+
+    /** Google Play wants this said before the permission, by itself, with a clear yes or no. */
+    private fun askAccess() {
+        val about = column(
+            soft("Saylet uses the AccessibilityService API to show its microphone button over other apps and to type what you say."),
+            column(soft("With it, Saylet sees:"),
+                point("when a text field is active, and whether it is a password field"),
+                point("the text in that field, to put your words in the right place"),
+                point("which app the field is in, to show it in your history"), gap = 4),
+            soft("Your history is kept on this device, and you can turn it off. Nothing Saylet sees this way is sent to us or anyone else. Password fields are left alone."),
+            soft("If you agree, turn on Saylet on the next screen. You can turn it off there at any time."), gap = 12)
+        dialog("Let Saylet use Accessibility?", about, "Agree", "Not now") { go(Intent(ACTION_ACCESSIBILITY_SETTINGS)); true }
+    }
+
+    private fun point(text: String) = row(soft("•"), soft(text).fill(), gap = 8).apply { gravity = Gravity.TOP }
 
     private fun step(done: Boolean, title: String, about: String, actions: () -> List<View>): View {
         val mark = icon(if (done) R.drawable.ic_check else R.drawable.ic_next, if (done) R.color.on_purple else R.color.soft, 20)
@@ -424,9 +439,11 @@ class MainActivity : Activity() {
     }
 
     /** `save` answers whether the dialog may close. */
-    private fun dialog(title: String, body: View, ok: String, save: () -> Boolean) {
+    private fun dialog(title: String, body: View, ok: String, no: String = "Cancel", save: () -> Boolean) {
         val d = Dialog(this)
-        val buttons = row(button("Cancel") { d.dismiss() }, button(ok, main = true) { if (save()) d.dismiss() }, gap = 10).apply { gravity = Gravity.END }
+        d.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
+        d.setTitle(title) // for screen readers
+        val buttons = row(button(no) { d.dismiss() }, button(ok, main = true) { if (save()) d.dismiss() }, gap = 10).apply { gravity = Gravity.END }
         val all = column(label(title, 20f, 600), body, buttons, gap = 18).pad(22)
         d.setContentView(ScrollView(this).apply { addView(all) })
         d.window?.run {
@@ -516,11 +533,14 @@ class MainActivity : Activity() {
             button("Delete all history") {
                 dialog("Delete all history?", soft("This can't be undone."), "Delete") { app.history.clear(); true }
             }.hug(),
-            section("Updates"),
-            toggle("Look for new versions", "Once a day. Nothing is installed without asking you.", settings.checkForUpdates) { settings.checkForUpdates = it },
-            version,
+            *(if (BuildConfig.PLAY) emptyArray() else arrayOf(
+                section("Updates"),
+                toggle("Look for new versions", "Once a day. Nothing is installed without asking you.", settings.checkForUpdates) { settings.checkForUpdates = it },
+                version)),
             section("Privacy"),
-            soft("Your voice is turned into text on this device. Recordings are never saved, and your words, dictionary and snippets are never sent anywhere. Saylet goes online only to look for a new version, and to download a language you asked for. New versions are downloaded by your browser."),
+            soft("Your voice is turned into text on this device. Recordings are never saved, and your words, dictionary and snippets are never sent anywhere. " +
+                if (BuildConfig.PLAY) "Saylet goes online only to download a language you asked for." else "Saylet goes online only to look for a new version, and to download a language you asked for. New versions are downloaded by your browser."),
+            button("Privacy policy") { go(Intent(Intent.ACTION_VIEW, Uri.parse("https://saylet.app/privacy.html"))) }.hug(),
             section("About"),
             soft("Saylet ${BuildConfig.VERSION_NAME}. Free and open source, under the Apache License 2.0. Speech recognition by TinyASR; voice detection by Silero VAD; fonts Figtree and EB Garamond; icons by Lucide."),
             button("Source code") { go(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/indianheisenberg/saylet"))) }.hug(),

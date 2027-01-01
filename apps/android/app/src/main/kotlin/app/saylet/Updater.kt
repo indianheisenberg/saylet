@@ -8,7 +8,7 @@ import java.util.concurrent.Executors
 /**
  * Looks for new versions on GitHub. Sends nothing about the user. The browser downloads a new version and Android
  * installs it, only when it is signed with the same key as this one. Saylet doesn't do that itself, because Play Protect
- * distrusts an app that has an Accessibility service and can also install apps.
+ * distrusts an app that has an Accessibility service and can also install apps. The copy from Google Play never looks.
  */
 class Updater(private val app: App) {
     class Update(val version: String, val url: String)
@@ -22,7 +22,7 @@ class Updater(private val app: App) {
 
     /** Once a day at most, and not when the user turned it off. */
     fun checkSometimes() {
-        if (app.settings.checkForUpdates && System.currentTimeMillis() - app.settings.lastUpdateCheck > 24 * 3600_000L) check()
+        if (!BuildConfig.PLAY && app.settings.checkForUpdates && System.currentTimeMillis() - app.settings.lastUpdateCheck > 24 * 3600_000L) check()
     }
 
     /** `answer`: gets a sentence when there is nothing to install. */

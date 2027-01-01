@@ -143,7 +143,8 @@ class DictationTest {
 
     @Test fun passwordFieldsAreLeftAlone() {
         openSaylet()
-        trial().click()
+        val plain = trial()
+        plain.click()
         button("Dictate")
         val activity = activity()
         lateinit var secret: EditText
@@ -151,8 +152,16 @@ class DictationTest {
             secret = EditText(activity).apply { inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD; contentDescription = "secret" }
             activity.findViewById<ViewGroup>(android.R.id.content).addView(secret, ViewGroup.LayoutParams(600, 200))
         }
-        device.wait(Until.findObject(By.desc("secret")), 5000).click()
-        assertTrue("no button over a password", device.wait(Until.gone(By.desc("Dictate")), 5000))
+        val password = device.wait(Until.findObject(By.desc("secret")), 5000)
+        repeat(5) {
+            if (it > 0) {
+                plain.click()
+                until("the button is back", 5000) { onScreen("Dictate") }
+            }
+            password.click()
+            until("the password field has the cursor", 5000) { secret.isFocused }
+            until("no button is over a password", 5000) { !onScreen("Dictate") }
+        }
         test.runOnMainSync { assertFalse(app.dictation.screen!!.insert("hello")) }
         test.runOnMainSync { assertEquals("", secret.text.toString()) }
     }
@@ -240,6 +249,13 @@ class DictationTest {
             assertNotNull(device.wait(Until.findObject(By.text("Set up Saylet")), 5000))
             SystemClock.sleep(1500)
             shot("setup")
+            device.findObject(By.text("Continue")).click()
+            assertNotNull(device.wait(Until.findObject(By.textContains("AccessibilityService")), 5000))
+            SystemClock.sleep(700)
+            shot("accessibility")
+            device.findObject(By.text("Not now")).click()
+            assertTrue("saying no goes back", device.wait(Until.gone(By.textContains("AccessibilityService")), 5000))
+            assertNotNull(device.wait(Until.findObject(By.text("Set up Saylet")), 5000))
             test.runOnMainSync { app.settings.snippets = emptyList(); app.settings.dictionary = "" }
         }
     }
@@ -272,6 +288,12 @@ class DictationTest {
         SystemClock.sleep(700) // until the keyboard has settled
         val r: Rect = device.findObject(By.desc(name)).visibleBounds
         return r.centerX() to r.centerY()
+    }
+
+    /** Setting the service info empties the test's own list of windows, which on Android 11 can still hold a button that is gone. */
+    private fun onScreen(name: String): Boolean {
+        auto.serviceInfo = auto.serviceInfo
+        return device.hasObject(By.desc(name))
     }
 
     private var downAt = 0L
