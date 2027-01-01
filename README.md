@@ -1,8 +1,8 @@
 # Saylet
 
 Free, open source voice dictation that works in every app. Hold a key, speak, let go: the text appears where your
-cursor is. Speech is recognized on your own device by [TinyASR](https://github.com/dkaraush/tinyasr), in more than 70
-languages. No account, no subscription, and your voice never leaves your device. See [what every app does](FEATURES.md).
+cursor is. Speech is recognized on your own device by [TinyASR](https://github.com/dkaraush/tinyasr), in English,
+Hindi and 21 other major languages. No account, no subscription, and your voice never leaves your device. See [what every app does](FEATURES.md).
 
 | Platform | How it works there | Status |
 | --- | --- | --- |

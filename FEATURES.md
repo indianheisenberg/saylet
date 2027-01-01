@@ -36,7 +36,9 @@ The core does all of this. The app keeps dictionary and snippets, and passes bot
 
 ## Languages
 
-- English and Hindi are built in. Others are fetched only when the person presses Add (about 35 MB each).
+- English and Hindi are built in. Other widely spoken languages are fetched only when the person presses
+  Add (about 35 MB each). `saylet_languages` gives the list to show; no app shows others, even where their files are
+  there because a language in the list shares them.
 - Hindi is written in Latin letters by default (`SAYLET_LATIN`), with a setting for its own script.
 - A larger model for speech that mixes Hindi and English is an optional add-on. The app says clearly that it can slow
   the app down. In the core: `saylet_large_*` (see the header), in builds with the feature `large`, linked with the

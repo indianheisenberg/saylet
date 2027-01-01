@@ -5,6 +5,7 @@ struct Language: Decodable, Identifiable, Hashable {
     let code: String
     let name: String
     let file: String
+    let built_in: Bool
     var id: String { code }
 }
 
