@@ -26,6 +26,7 @@
   <a class="logo" href="./"><img src="icon.svg" alt="" width="36" height="36">Saylet</a>
   <nav aria-label="Main">
     <a href="#features">Features</a>
+    <a href="#compare">Compare</a>
     <a href="#languages">Languages</a>
     <a href="privacy.html">Privacy</a>
     <a href="https://github.com/indianheisenberg/saylet">GitHub</a>
@@ -89,7 +90,30 @@
   </div>
 </section>
 
-<!-- The comparison with other dictation apps goes here, once its measurements and sources are in. -->
+<section class="wrap compare" id="compare">
+  <h2>Your words, <em>a tenth of a second later</em></h2>
+  <p>The wait between your last word and the finished text, for short dictations on an Apple M4.</p>
+  <ul class="bars">
+    <li class="us"><span>Saylet</span><i style="--w:7.8%"></i><b>0.10 s</b><small>On your device. Our test</small></li>
+    <li><span>Aqua Voice</span><i style="--w:23.4%"></i><b>about 0.3 s</b><small>Cloud. <a href="https://aquavoice.com/faq">Its own figure</a></small></li>
+    <li><span>Whisper Large V3 Turbo</span><i style="--w:96.1%"></i><b>1.23 s</b><small>On your device. <a href="https://superwhisper.com/benchmarks/whisper-large-v3-turbo">Superwhisper’s test</a></small></li>
+    <li><span>Wispr Flow</span><i style="--w:100%"></i><b>1.28 s</b><small>Cloud. <a href="https://superwhisper.com/benchmarks/wispr-flow-raw">Superwhisper’s test</a></small></li>
+  </ul>
+  <p class="fine">These are separate tests on different recordings, not one race. Saylet’s time is for English (Hindi took 0.19 s) and for its speech engine alone, without typing into an app. Aqua Voice doesn’t say which computer it used. Superwhisper competes with Wispr Flow, and also measured Parakeet V3, a model some offline apps offer, at <a href="https://superwhisper.com/benchmarks/parakeet-v3">0.07 s</a>. <a href="https://github.com/indianheisenberg/saylet/blob/main/benchmark/README.md">How we measured</a></p>
+  <h3>And what you get</h3>
+  <div class="scroll" tabindex="0" role="region" aria-label="Comparison of dictation apps">
+    <table>
+      <tr><td></td><th scope="col">Saylet</th><th scope="col">Wispr Flow</th><th scope="col">Aqua Voice</th><th scope="col">Superwhisper</th><th scope="col">Apple Dictation</th></tr>
+      <tr><th scope="row">Your voice stays on your device</th><td>Always</td><td><a href="https://wisprflow.ai/data-usage">No</a></td><td><a href="https://aquavoice.com/vs/resonant">No</a></td><td><a href="https://superwhisper.com/docs/billing/plans">With local models</a></td><td><a href="https://support.apple.com/guide/mac-help/mh40584">Depends on settings</a></td></tr>
+      <tr><th scope="row">Works offline</th><td>Yes</td><td><a href="https://docs.wisprflow.ai/articles/2772472373-what-is-flow">No</a></td><td><a href="https://aquavoice.com/vs/resonant">No</a></td><td>With local models</td><td>Depends on settings</td></tr>
+      <tr><th scope="row">Account</th><td>None</td><td><a href="https://docs.wisprflow.ai/articles/2772472373-what-is-flow">Needed</a></td><td><a href="https://aquavoice.com/guide">Needed</a></td><td><a href="https://superwhisper.com/llms-full.txt">None</a></td><td>Not stated</td></tr>
+      <tr><th scope="row">Price</th><td>Free</td><td><a href="https://wisprflow.ai/pricing">$15 a month</a></td><td><a href="https://aquavoice.com/pricing">$12 a month</a></td><td><a href="https://superwhisper.com/docs/billing/plans">$8.49 a month or $249.99 once</a></td><td>Comes with the Mac</td></tr>
+      <tr><th scope="row">Free use</th><td>No limit</td><td><a href="https://docs.wisprflow.ai/articles/4760791189-free-tier-weekly-word-cap-and-bonus-words-remove-desktop-trial-experiment">2,000 words a week on a computer</a></td><td><a href="https://aquavoice.com/pricing">2,000 words in all</a></td><td>No limit with local Whisper models</td><td>No limit</td></tr>
+      <tr><th scope="row">Open source</th><td><a href="https://github.com/indianheisenberg/saylet">Yes</a></td><td>No</td><td>No</td><td>No</td><td>No</td></tr>
+    </table>
+  </div>
+  <p class="fine"><span class="swipe">Swipe the table to see more apps. </span>From each product’s own pages on 1 January 2027. Monthly prices are without a yearly discount.</p>
+</section>
 
 <section class="band" id="privacy">
   <div class="private wrap">
