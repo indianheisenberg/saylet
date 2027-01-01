@@ -195,3 +195,4 @@ footer p:first-child{max-width:44em}footer p+p a{margin-right:18px}
   .apps{gap:10px}.apps li{padding:16px}.apps svg{height:84px}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+.prose p+p{margin-top:12px}
