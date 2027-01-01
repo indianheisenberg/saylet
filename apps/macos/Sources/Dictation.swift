@@ -31,6 +31,8 @@ final class Dictation: ObservableObject {
     private let recorder = Recorder()
     private let overlay = Overlay()
     private let keys = KeyMonitor()
+    let others: OtherApps
+    private var warned = false
     private var loadTask: Task<Void, Never>?
     private var largeTask: Task<Void, Never>?
     private var limit: DispatchWorkItem?
@@ -39,6 +41,7 @@ final class Dictation: ObservableObject {
     /// `sample`: made-up content, for `Screenshots`.
     init(settings: Settings, sample: Bool = false) {
         self.settings = settings
+        others = OtherApps(watch: !sample)
         if sample {
             let now = UInt64(Date().timeIntervalSince1970 * 1000)
             entries = [(0, "Let's move the review to Thursday, so everyone has time to read the draft first."), (1, "Kal meeting hai, office jana hai."), (30, "Thanks, that works for me. I'll bring the printed copies and the two sample boards, and we can decide on the colors together before lunch.")]
@@ -330,6 +333,10 @@ final class Dictation: ObservableObject {
             Inserter.insert(d.text, untouched: !keys.userActed)
             keys.userActed = false
             play("Pop")
+            if !warned, let other = others.name {
+                warned = true
+                show(.message("\(other) is running too. If text appears twice, open Saylet"))
+            }
             guard settings.saveHistory else { return }
             let app = NSWorkspace.shared.frontmostApplication?.localizedName ?? ""
             change { try $0.add(d, app: app, milliseconds: UInt64(max(0, spoken) * 1000)) }

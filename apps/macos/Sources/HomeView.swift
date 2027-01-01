@@ -11,6 +11,7 @@ struct HomeView: View {
             HStack(alignment: .top, spacing: 20) {
                 VStack(alignment: .leading, spacing: 24) {
                     if !dictation.isReady { SetupCard(dictation: dictation, settings: settings) }
+                    OtherAppCard(others: dictation.others, dictation: dictation, settings: settings)
                     if !settings.bannerClosed { banner }
                     history
                 }
@@ -204,6 +205,30 @@ struct ModelStatus: View {
                 Spacer()
                 Button("Try again") { dictation.loadModels() }.buttonStyle(AmberButton())
             }
+        }
+    }
+}
+
+/// Two dictation apps on one key both type.
+private struct OtherAppCard: View {
+    @ObservedObject var others: OtherApps
+    @ObservedObject var dictation: Dictation
+    @ObservedObject var settings: Settings
+
+    var body: some View {
+        if let name = others.name {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("\(name) is running too").font(Theme.font(16, .semibold)).accessibilityAddTraits(.isHeader)
+                Text("If both apps listen to the same key, everything you say is typed twice. Quit \(name), or give Saylet another key. \(name) can keep running after you close its window.")
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 10) {
+                    Button("Quit \(name)") { others.quit() }.buttonStyle(AmberButton())
+                    Picker("Saylet's key", selection: $settings.hotKey) { ForEach(HotKey.allCases) { Text($0.label).tag($0) } }
+                        .fixedSize()
+                        .onChange(of: settings.hotKey) { _ in dictation.hotKeyChanged() }
+                }
+            }
+            .padding(16).frame(maxWidth: .infinity, alignment: .leading).card(Theme.raised)
         }
     }
 }
