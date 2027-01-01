@@ -17,7 +17,10 @@ else:
         f("*-encoder.int8.onnx"), f("*-decoder.int8.onnx"), f("*-tokens.txt"), language=lang, num_threads=4)
 
 def hear(pcm):
-    s = r.create_stream(); s.accept_waveform(16000, pcm); r.decode_stream(s); return s.result.text
+    s = r.create_stream()
+    if name != "parakeet":
+        s.set_option("max_tokens_per_second", "100")  # Whisper's own limit of 224 tokens remains; Hindi needs many
+    s.accept_waveform(16000, pcm); r.decode_stream(s); return s.result.text
 
 hear(np.zeros(16000, np.float32))  # warm up
 for line in open(tsv):
