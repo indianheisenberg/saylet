@@ -14,6 +14,8 @@ sealed class Settings
 {
     public HotKey HotKey { get; set; } = HotKey.CtrlWin;
     public List<string> Languages { get; set; } = new() { "en" };
+    /// Those the user added, on or off. Not the same as those whose files are there: languages share files.
+    public List<string> Added { get; set; } = new();
     public string Microphone { get; set; } = "";
     public string Dictionary { get; set; } = "";
     public List<Snippet> Snippets { get; set; } = new();
@@ -37,6 +39,7 @@ sealed class Settings
         catch (Exception e) when (e is IOException or ArgumentException or InvalidOperationException or UnauthorizedAccessException) { s = new(); }
         var known = Core.Languages.Select(l => l.code).ToList();
         s.Languages = (s.Languages ?? new()).Where(known.Contains).Distinct().ToList();
+        s.Added = (s.Added ?? new()).Concat(s.Languages).Where(known.Contains).Distinct().ToList();
         if (s.Languages.Count == 0) s.Languages.Add("en");
         s.Snippets ??= new();
         s.Dictionary ??= "";

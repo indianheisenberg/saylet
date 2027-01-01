@@ -135,6 +135,7 @@ sealed class Dictation
     {
         var now = Settings.Languages.Where(l => l != code).ToList();
         if (on) now.Add(code);
+        if (on && !Settings.Added.Contains(code)) Settings.Added.Add(code);
         if (now.Count > 0) Settings.Languages = now; // at least one stays on
         Settings.Save();
         Load();

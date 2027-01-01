@@ -137,7 +137,7 @@ sealed class MainWindow
 
     sealed class Rows(Window w) : DataTemplateSelector
     {
-        public override DataTemplate SelectTemplate(object item, DependencyObject container) => (DataTemplate)w.FindResource(item is string ? "DayTitle" : "Entry");
+        public override DataTemplate SelectTemplate(object item, DependencyObject container) => (DataTemplate)w.FindResource(item switch { string => "DayTitle", LanguageRow => "LanguageRow", _ => "Entry" });
     }
 
     void Home()
@@ -256,6 +256,7 @@ sealed class MainWindow
         Get<Button>("LargeButton").Click += (_, _) => LargeClicked();
         Get<CheckBox>("LargeOn").Click += (_, _) => d.SetLarge(d.LargeState != Dictation.Large.On);
         Get<TextBox>("FindLanguage").TextChanged += (_, _) => ShowLanguages();
+        Get<ItemsControl>("Languages").ItemTemplateSelector = new Rows(w);
         OnRow("Languages", Get<ItemsControl>, async (what, item) =>
         {
             var row = (LanguageRow)item;
@@ -299,17 +300,22 @@ sealed class MainWindow
     {
         ShowLarge();
         var find = Get<TextBox>("FindLanguage").Text.Trim();
-        // the ones there already come first
-        Get<ItemsControl>("Languages").ItemsSource = Core.Languages
-            .Where(l => l.name.IndexOf(find, StringComparison.CurrentCultureIgnoreCase) >= 0)
-            .Select(l => (l, size: d.DownloadSize(l.code)))
-            .OrderBy(l => d.Settings.Languages.Contains(l.l.code) ? 0 : l.size == 0 ? 1 : 2).ThenBy(l => l.l.name)
-            .Select(l => new LanguageRow
+        LanguageRow Row(Language l, bool mine)
+        {
+            var size = d.DownloadSize(l.code); // 0: its file is here, because another language shares it
+            return new()
             {
-                Code = l.l.code, Name = l.l.name, On = d.Settings.Languages.Contains(l.l.code), CanAdd = d.Adding == null,
-                AddLabel = d.Adding is { } a && a.code == l.l.code ? $"{a.done:P0}" : $"Add ({l.size / 1e6:0} MB)",
-                HasVisibility = l.size == 0 ? Visibility.Visible : Visibility.Collapsed, AddVisibility = l.size == 0 ? Visibility.Collapsed : Visibility.Visible,
-            }).ToList();
+                Code = l.code, Name = l.name, On = d.Settings.Languages.Contains(l.code), CanAdd = d.Adding == null,
+                AddLabel = d.Adding is { } a && a.code == l.code ? $"{a.done:P0}" : size == 0 ? "Add" : $"Add ({size / 1e6:0} MB)",
+                HasVisibility = mine ? Visibility.Visible : Visibility.Collapsed, AddVisibility = mine ? Visibility.Collapsed : Visibility.Visible,
+            };
+        }
+        bool Mine(Language l) => (l.built_in || d.Settings.Added.Contains(l.code)) && d.Has(l.code);
+        var found = Core.Languages.Where(l => l.name.IndexOf(find, StringComparison.CurrentCultureIgnoreCase) >= 0).ToLookup(Mine);
+        var rows = found[true].Select(l => (object)Row(l, true)).ToList();
+        if (found[false].Any()) rows.Add("ADD A LANGUAGE");
+        rows.AddRange(found[false].Select(l => Row(l, false)));
+        Get<ItemsControl>("Languages").ItemsSource = rows;
     }
 
     // MARK: Settings

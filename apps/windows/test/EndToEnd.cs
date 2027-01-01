@@ -234,6 +234,7 @@ static class EndToEnd
             ((SelectionItemPattern)nav.GetCurrentPattern(SelectionItemPattern.Pattern)).Select();
             Pause(500);
             Shot(name.ToLowerInvariant());
+            if (name == "Languages") Check("only English and Hindi are the user's, and Marathi can be added", Has("Hindi") && Has("ADD A LANGUAGE") && Has("Add") && !Has("Russian"));
         }
         Check("Saylet still runs", Process.GetProcessesByName("Saylet").Length == 1);
 

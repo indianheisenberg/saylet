@@ -417,7 +417,7 @@
             </DockPanel>
           </Border>
           <TextBox x:Name="FindLanguage" DockPanel.Dock="Top" Tag="Search languages" AutomationProperties.Name="Search languages" Margin="0,0,0,12"/>
-          <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False"><ItemsControl x:Name="Languages" Focusable="False" ItemTemplate="{StaticResource LanguageRow}"/></ScrollViewer>
+          <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False"><ItemsControl x:Name="Languages" Focusable="False"/></ScrollViewer>
         </DockPanel>
 
         <ScrollViewer x:Name="PageSettings" VerticalScrollBarVisibility="Auto" Visibility="Collapsed" Focusable="False">

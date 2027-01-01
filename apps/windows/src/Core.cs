@@ -11,7 +11,7 @@ using System.Web.Script.Serialization;
 
 namespace Saylet;
 
-sealed class Language { public string code { get; set; } = ""; public string name { get; set; } = ""; public string file { get; set; } = ""; }
+sealed class Language { public string code { get; set; } = ""; public string name { get; set; } = ""; public bool built_in { get; set; } }
 sealed class ModelFile { public string name { get; set; } = ""; public long bytes { get; set; } public string url { get; set; } = ""; }
 /// The optional larger model.
 sealed class LargeModel { public bool available { get; set; } public bool installed { get; set; } public ModelFile file { get; set; } = new(); }
