@@ -218,8 +218,8 @@ private struct OtherAppCard: View {
     var body: some View {
         if let name = others.name {
             VStack(alignment: .leading, spacing: 10) {
-                Text("\(name) is running too").font(Theme.font(16, .semibold)).accessibilityAddTraits(.isHeader)
-                Text("If both apps listen to the same key, everything you say is typed twice. Quit \(name), or give Saylet another key. \(name) can keep running after you close its window.")
+                Text("\(name) \(others.several ? "are" : "is") running too").font(Theme.font(16, .semibold)).accessibilityAddTraits(.isHeader)
+                Text("If another app listens to the same key as Saylet, everything you say is typed twice. Quit \(name), or give Saylet another key. Closing a window isn't enough: such apps go on in the menu bar.")
                     .fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 10) {
                     Button("Quit \(name)") { others.quit() }.buttonStyle(AmberButton())

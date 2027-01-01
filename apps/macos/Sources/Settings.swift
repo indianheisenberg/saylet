@@ -63,6 +63,7 @@ final class Settings: ObservableObject {
     @Published var bannerClosed: Bool { didSet { d.set(bannerClosed, forKey: "bannerClosed") } }
     @Published var removeFillers: Bool { didSet { d.set(removeFillers, forKey: "removeFillers") } }
     @Published var sounds: Bool { didSet { d.set(sounds, forKey: "sounds") } }
+    @Published var showInDock: Bool { didSet { d.set(showInDock, forKey: "showInDock") } }
     @Published var launchAtLogin: Bool {
         didSet {
             guard launchAtLogin != oldValue else { return }
@@ -82,7 +83,7 @@ final class Settings: ObservableObject {
     init() {
         let d = UserDefaults.standard
         func load(_ key: String) -> [Phrase] { d.data(forKey: key).flatMap { try? JSONDecoder().decode([Phrase].self, from: $0) } ?? [] }
-        d.register(defaults: ["removeFillers": true, "sounds": true, "latinHindi": true, "saveHistory": true, "checkForUpdates": true])
+        d.register(defaults: ["removeFillers": true, "sounds": true, "latinHindi": true, "saveHistory": true, "showInDock": true, "checkForUpdates": true])
         hotKey = HotKey(rawValue: d.string(forKey: "hotKey") ?? "") ?? .fn
         let known = Set(Core.languages.map(\.code))
         let saved = (d.stringArray(forKey: "languages") ?? []).filter(known.contains)
@@ -95,6 +96,7 @@ final class Settings: ObservableObject {
         checkForUpdates = d.bool(forKey: "checkForUpdates")
         bannerClosed = d.bool(forKey: "bannerClosed")
         removeFillers = d.bool(forKey: "removeFillers")
+        showInDock = d.bool(forKey: "showInDock")
         sounds = d.bool(forKey: "sounds")
         launchAtLogin = SMAppService.mainApp.status == .enabled
     }

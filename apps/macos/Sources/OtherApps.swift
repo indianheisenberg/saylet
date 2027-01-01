@@ -10,25 +10,30 @@ final class OtherApps: ObservableObject {
     ]
 
     @Published private(set) var running: [NSRunningApplication] = []
-    private var watching: [NSObjectProtocol] = []
+    private var watching: NSKeyValueObservation?
 
-    var name: String? { running.first?.localizedName }
+    /// "FreeFlow", or "FreeFlow and Wispr Flow".
+    var name: String? {
+        let all = Set(running.compactMap(\.localizedName)).sorted()
+        return all.isEmpty ? nil : all.formatted(.list(type: .and).locale(Locale(identifier: "en")))
+    }
+    var several: Bool { Set(running.compactMap(\.localizedName)).count > 1 }
 
     init(watch: Bool = true) {
         guard watch else { return }
-        look()
-        for n in [NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification] {
-            watching.append(NSWorkspace.shared.notificationCenter.addObserver(forName: n, object: nil, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { self?.look() }
-            })
+        // The notices that an app launched or ended aren't sent for menu bar apps, which most of these are. This list
+        // does change for them.
+        watching = NSWorkspace.shared.observe(\.runningApplications, options: [.initial]) { [weak self] _, _ in
+            DispatchQueue.main.async { self?.look() }
         }
     }
 
     private func look() {
         // its helpers have the same name and more, and aren't to be quit one by one
-        running = NSWorkspace.shared.runningApplications.filter {
+        let now = NSWorkspace.shared.runningApplications.filter {
             !$0.isTerminated && $0.activationPolicy != .prohibited && Self.names.contains(($0.localizedName ?? "").lowercased())
         }
+        if now != running { running = now }
     }
 
     /// Asks it to quit, as its own menu would.
