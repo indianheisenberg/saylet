@@ -48,16 +48,18 @@
       <button type="button" id="tab-notes" aria-pressed="true">Notes</button>
       <button type="button" id="tab-mail" aria-pressed="false">Mail</button>
       <button type="button" id="tab-chat" aria-pressed="false">Chat</button>
+      <select id="lang" aria-label="Language you speak"><option value="en">English</option><option value="hi">Hindi</option></select>
     </div>
     <p class="about" id="about">Saturday</p>
-    <p class="text"><span id="before">Things to sort out before the trip.</span> <span id="typed" aria-live="polite"></span><i class="cursor"></i></p>
+    <textarea class="text" id="page" rows="4" aria-labelledby="about" spellcheck="false"></textarea>
+    <p class="quiet" id="said" aria-live="polite"></p>
     <div class="hold">
-      <button type="button" class="amber" id="fn" aria-describedby="demo-note">Hold to talk</button>
+      <button type="button" class="amber" id="fn" aria-describedby="heard demo-note">Try it with your voice</button>
       <span class="pill" id="pill" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
-      <span id="heard">Hold the button to try it.</span>
+      <span id="heard" role="status"></span>
     </div>
   </div>
-  <p class="note" id="demo-note">A demo with prepared sentences. It doesn’t listen to you.</p>
+  <p class="note" id="demo-note">This is Saylet’s real speech engine, running in your browser. Your voice isn’t uploaded.</p>
 </section>
 
 <section class="wrap facts" aria-label="Why Saylet">

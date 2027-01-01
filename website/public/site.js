@@ -86,28 +86,84 @@ async function downloads() {
 }
 downloads();
 
-// The demo in the hero.
-const SCENES = {
-  notes: { about: 'Saturday', before: 'Things to sort out before the trip.', says: 'Um, book the train, water the plants, and uh, ask Maya about the keys.', types: 'Book the train, water the plants, and ask Maya about the keys.' },
-  mail: { about: 'To: Priya', before: 'Hi Priya,', says: 'Thanks for the draft. It reads well, um, and I only have two small changes.', types: 'Thanks for the draft. It reads well, and I only have two small changes.' },
-  chat: { about: 'Weekend plans', before: 'Are we still on for lunch?', says: 'Yes! Uh, can we make it one instead of twelve?', types: 'Yes! Can we make it one instead of twelve?' },
-};
-const order = Object.keys(SCENES);
-let scene = 'notes', state = 'idle', timers = [], since = 0;
-const later = (f, ms) => timers.push(setTimeout(f, ms));
+// The demo in the hero: Saylet's own engine, in this browser (see engine.js).
+const NOTES = { notes: ['Saturday', 'Things to sort out before the trip. '], mail: ['To: Priya', 'Hi Priya,\n'], chat: ['Weekend plans', ''] };
+const MEGABYTES = { en: 36, hi: 34 };
+const talk = $('fn'), page = $('page');
+let app = 'notes', lang = 'en', state = 'off'; // off, loading, ready, listening, working
+let worker, mic, starting, since = 0, idle, limit;
+const loaded = new Set();
 
-function show(name) {
-  timers.forEach(clearTimeout);
-  timers = [];
-  scene = name;
-  state = 'idle';
-  for (const n of order) $(`tab-${n}`).setAttribute('aria-pressed', n === name);
-  $('about').textContent = SCENES[name].about;
-  $('before').textContent = SCENES[name].before;
-  $('typed').textContent = '';
-  $('heard').textContent = 'Hold the button to try it.';
-  $('pill').classList.remove('on');
-  $('fn').classList.remove('down');
+const say = text => { $('heard').textContent = text; };
+
+function become(next, text) {
+  state = next;
+  talk.textContent = next === 'off' ? 'Try it with your voice' : next === 'loading' ? 'Getting ready' : next === 'listening' ? 'Listening' : next === 'working' ? 'Writing' : 'Hold to talk';
+  talk.classList.toggle('down', next === 'listening');
+  talk.setAttribute('aria-disabled', next === 'loading' || next === 'working');
+  if (next !== 'listening') for (const bar of $('pill').children) bar.style.transform = '';
+  say(text);
+}
+
+const invite = () => become('off', `The first time, this downloads the speech model (${MEGABYTES[lang]} MB).`);
+const HOW = 'Hold the button while you speak, or tap it to start and stop.';
+
+async function openMic() {
+  clearTimeout(idle);
+  if (mic) return mic;
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+  const context = new AudioContext();
+  await context.audioWorklet.addModule('mic.js');
+  const node = new AudioWorkletNode(context, 'mic', { numberOfOutputs: 0, channelCount: 1, channelCountMode: 'explicit' });
+  context.createMediaStreamSource(stream).connect(node);
+  await context.resume();
+  node.port.onmessage = ({ data: sound }) => {
+    if (state !== 'listening' || starting) return;
+    worker.postMessage({ sound });
+    const level = Math.min(1, Math.sqrt(sound.reduce((a, x) => a + x * x, 0) / sound.length) * 9);
+    [...$('pill').children].forEach((bar, i) => { bar.style.transform = `scaleY(${0.2 + 0.8 * level * (0.45 + 0.55 * Math.random()) * (1 - Math.abs(i - 3) / 6)})`; });
+  };
+  return mic = { stream, context };
+}
+
+function closeMic() {
+  clearTimeout(idle);
+  mic?.stream.getTracks().forEach(t => t.stop());
+  mic?.context.close();
+  mic = null;
+}
+
+function micTrouble(e) {
+  closeMic();
+  const why = e?.name === 'NotAllowedError' ? 'The microphone is blocked. Allow it for this site in your browser, then try again.'
+    : e?.name === 'NotFoundError' ? 'No microphone was found.' : 'The microphone couldn’t be opened here.';
+  become(loaded.has(lang) ? 'ready' : 'off', why);
+}
+
+function fromWorker({ data: m }) {
+  if (m.bytes && state === 'loading' && m.lang === lang) {
+    say(`Downloading the speech model: ${Math.min(99, Math.round(m.bytes / MEGABYTES[lang] / 1e4))}%`);
+  } else if (m.ready) {
+    loaded.add(m.ready);
+    if (state === 'loading' && m.ready === lang) become('ready', HOW);
+  } else if (m.error) {
+    console.error(m.error);
+    if (!m.lang || m.lang === lang) become(loaded.has(lang) ? 'ready' : 'off', m.lang ? 'The speech model couldn’t be loaded. Please try again.' : 'Something went wrong. Please try again.');
+  } else if ('text' in m) {
+    idle = setTimeout(closeMic, 60000);
+    become('ready', m.text ? 'That was written on your device. Your voice wasn’t uploaded.' : 'Didn’t catch that. Try again, a little closer to the microphone.');
+    if (m.text) insert(m.text);
+  }
+}
+
+// At the cursor, as the app does it.
+function insert(text) {
+  const [from, to] = [page.selectionStart, page.selectionEnd];
+  const space = from && !/\s/.test(page.value[from - 1]) ? ' ' : '';
+  page.setRangeText(space + text, from, to, 'end');
+  page.scrollTop = page.scrollHeight;
+  $('said').textContent = text;
+  remember(text);
 }
 
 function remember(text) {
@@ -119,45 +175,105 @@ function remember(text) {
   while ($('history').children.length > 3) $('history').lastChild.remove();
 }
 
-function press() {
-  if (state === 'listening' || state === 'finishing') return;
-  if (state === 'done') show(order[(order.indexOf(scene) + 1) % order.length]);
-  state = 'listening';
+async function prepare() {
+  if (!navigator.mediaDevices?.getUserMedia || !self.AudioWorkletNode || !self.DecompressionStream) return become('off', 'This browser can’t run the demo. A current Chrome, Edge, Firefox or Safari can.');
+  become('loading', 'Allow the microphone to start.');
+  try {
+    await openMic();
+  } catch (e) {
+    return micTrouble(e);
+  }
+  if (!worker) {
+    worker = new Worker('engine.js');
+    worker.onmessage = fromWorker;
+    worker.onerror = () => { worker = null; become('off', 'The demo couldn’t be loaded. Please try again.'); };
+  }
+  say('Downloading the speech model');
+  worker.postMessage({ load: lang });
+}
+
+async function start() {
+  become('listening', 'Opening the microphone');
   since = performance.now();
-  $('fn').classList.add('down');
-  $('pill').classList.add('on');
-  $('heard').textContent = '';
-  const words = SCENES[scene].says.split(' ');
-  words.forEach((_, i) => later(() => { $('heard').textContent = `“${words.slice(0, i + 1).join(' ')}”`; }, 120 + i * 130));
-}
-
-function release() {
+  starting = true;
+  try {
+    await openMic();
+  } catch (e) {
+    starting = false;
+    return micTrouble(e);
+  }
+  starting = false;
   if (state !== 'listening') return;
-  state = 'finishing';
-  // a short press still plays the whole sentence
-  const whole = 300 + SCENES[scene].says.split(' ').length * 130;
-  later(() => {
-    $('fn').classList.remove('down');
-    $('pill').classList.remove('on');
-    later(() => {
-      $('typed').textContent = SCENES[scene].types;
-      remember(SCENES[scene].types);
-      $('heard').textContent = 'Hold it again for another app.';
-      state = 'done';
-    }, 350);
-  }, Math.max(0, whole - (performance.now() - since)));
+  worker.postMessage({ begin: lang, rate: mic.context.sampleRate });
+  say(pressed ? 'Let go when you’re done.' : 'Press the button again when you’re done.');
+  limit = setTimeout(stop, 60000);
 }
 
-show('notes');
-for (const n of order) $(`tab-${n}`).addEventListener('click', () => show(n));
-const fn = $('fn');
-fn.addEventListener('pointerdown', e => { if (e.button === 0) press(); });
+function stop() {
+  if (state !== 'listening') return;
+  clearTimeout(limit);
+  if (starting) return become('ready', HOW);
+  // the end of the last word is still on its way
+  setTimeout(() => {
+    if (state !== 'listening') return;
+    become('working', '');
+    worker.postMessage({ finish: true });
+  }, 150);
+}
+
+let pressed = false;
+function press() {
+  if (state === 'listening') return stop();
+  if (state === 'ready') {
+    pressed = true;
+    start();
+  }
+}
+function release() {
+  // a tap keeps it listening until the next one
+  const held = pressed && performance.now() - since > 350;
+  if (held) stop();
+  else if (pressed && state === 'listening' && !starting) say('Press the button again when you’re done.');
+  pressed = false;
+}
+
+for (const name in NOTES) $(`tab-${name}`).addEventListener('click', () => {
+  NOTES[app][1] = page.value;
+  app = name;
+  for (const n in NOTES) $(`tab-${n}`).setAttribute('aria-pressed', n === name);
+  $('about').textContent = NOTES[name][0];
+  page.value = NOTES[name][1];
+  page.setSelectionRange(page.value.length, page.value.length);
+});
+page.value = NOTES.notes[1];
+page.setSelectionRange(page.value.length, page.value.length);
+
+$('lang').addEventListener('change', e => {
+  if (state === 'listening' || state === 'working') return void (e.target.value = lang);
+  lang = e.target.value;
+  if (loaded.has(lang)) become('ready', HOW);
+  else if (loaded.size || state === 'loading') prepare();
+  else invite();
+});
+
+talk.addEventListener('click', e => {
+  if (state === 'off') prepare();
+  else if (e.detail === 0 && !e.pointerType) press(); // screen readers send a click with no press before it
+});
+talk.addEventListener('pointerdown', e => { if (e.button === 0) press(); });
+talk.addEventListener('contextmenu', e => e.preventDefault());
+talk.addEventListener('keydown', e => {
+  if (e.key !== ' ' && e.key !== 'Enter' || state === 'off') return;
+  e.preventDefault();
+  if (!e.repeat) press();
+});
+talk.addEventListener('keyup', e => { if (state !== 'off') e.preventDefault(); release(); });
 addEventListener('pointerup', release);
 addEventListener('pointercancel', release);
 addEventListener('blur', release);
-fn.addEventListener('contextmenu', e => e.preventDefault());
-fn.addEventListener('keydown', e => { if (!e.repeat && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); press(); } });
-fn.addEventListener('keyup', release);
-fn.addEventListener('blur', release);
-// screen readers send a click with no press before it
-fn.addEventListener('click', e => { if (e.detail === 0) { press(); release(); } });
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) return;
+  stop();
+  if (state === 'ready') closeMic();
+});
+invite();
