@@ -20,7 +20,7 @@ fn main() -> Result<(), String> {
         e.install(saylet_core::large::FILE, &large)?;
         e.use_large(true)?;
     }
-    let s = Settings { langs, remove_fillers: true, spoken_commands: true, latin: true, ..Default::default() };
+    let s = Settings { langs, remove_fillers: true, spoken_commands: true, latin: true, dictionary: std::env::var("DICT").unwrap_or_default(), ..Default::default() };
     for f in files {
         let b = std::fs::read(f).map_err(|e| format!("{f}: {e}"))?;
         let at = b.windows(4).position(|w| w == b"data").ok_or("not a WAV file")? + 8;

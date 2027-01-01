@@ -43,7 +43,7 @@ The core does all of this. The app keeps dictionary and snippets, and passes bot
 - A larger model for speech that mixes Hindi and English is an optional add-on. The app says clearly that it can slow
   the app down. In the core: `saylet_large_*` (see the header), in builds with the feature `large`, linked with the
   libraries that `engine/large` builds. Once on, it serves every dictation in English or Hindi. Dictionary words don't
-  help it recognize; corrections and snippets work as usual.
+  help it recognize, but their spelling, corrections and snippets work as usual.
 
 ## History
 
