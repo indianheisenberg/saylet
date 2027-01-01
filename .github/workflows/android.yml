@@ -1,0 +1,80 @@
+name: Android
+on:
+  push: { branches: [main], paths: [apps/android/**, core/**, engine/**, assets/fonts/**, scripts/fetch_models.sh, .github/workflows/android.yml] }
+  pull_request:
+    paths: [apps/android/**, core/**, engine/**, assets/fonts/**, scripts/fetch_models.sh, .github/workflows/android.yml]
+  workflow_call: { inputs: { release: { type: boolean, default: false } } }
+permissions: { contents: read }
+concurrency: { group: "android-${{ github.ref }}-${{ inputs.release }}", cancel-in-progress: true }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21, cache: gradle }
+      - uses: actions/cache@v4
+        with: { path: models, key: "models-${{ hashFiles('core/src/catalog.rs') }}" }
+      - uses: actions/cache@v4
+        with: { path: target, key: "android-target-${{ hashFiles('Cargo.lock', 'core/**', 'engine/**') }}", restore-keys: android-target- }
+      - run: rustup target add aarch64-linux-android x86_64-linux-android
+      - run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" "ndk;28.2.13676358" "cmake;3.22.1" > /dev/null
+      # Test copies are signed too, so that a release installs over them. Pull requests from forks get no key.
+      - name: Signing key
+        env: { ANDROID_KEY: "${{ secrets.ANDROID_KEY }}", ANDROID_KEY_PASSWORD: "${{ secrets.ANDROID_KEY_PASSWORD }}" }
+        run: |
+          if [ -z "$ANDROID_KEY" ]; then
+            [ "${{ inputs.release }}" != true ] || { echo "The secret ANDROID_KEY is missing: run apps/android/make_key.sh"; exit 1; }
+            exit 0
+          fi
+          printf %s "$ANDROID_KEY" | base64 -d > "$RUNNER_TEMP/android.p12"
+          echo "SAYLET_KEYSTORE=$RUNNER_TEMP/android.p12" >> "$GITHUB_ENV"
+          echo "SAYLET_KEYSTORE_PASSWORD=$ANDROID_KEY_PASSWORD" >> "$GITHUB_ENV"
+          if [ "${{ inputs.release }}" = true ]; then echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"; fi
+      - name: Build and lint
+        working-directory: apps/android
+        run: ./gradlew --no-daemon -PappVersion=${VERSION:-0.1.0} assembleDebug assembleDebugAndroidTest assembleRelease lintRelease
+      - run: |
+          mkdir out && cd apps/android/app/build/outputs/apk
+          cp release/app-release.apk $GITHUB_WORKSPACE/out/Saylet-android.apk
+          cp debug/app-debug.apk $GITHUB_WORKSPACE/out/debug.apk
+          cp androidTest/debug/app-debug-androidTest.apk $GITHUB_WORKSPACE/out/test.apk
+          ls -l $GITHUB_WORKSPACE/out
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs $GITHUB_WORKSPACE/out/Saylet-android.apk | tee cert.txt
+          if [ "${{ inputs.release }}" = true ] && ! grep -q 'DN: CN=Saylet' cert.txt; then echo "Not signed with the release key"; exit 1; fi
+      - uses: actions/upload-artifact@v4
+        with: { name: "${{ inputs.release && 'release-android' || 'Saylet-android' }}", path: out/Saylet-android.apk }
+      - uses: actions/upload-artifact@v4
+        with: { name: android-test-apks, path: "out/[dt]e*.apk", retention-days: 3 }
+  test:
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { api: 36, device: medium_phone }
+          - { api: 34, device: pixel_tablet }
+          - { api: 30, device: pixel_4 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: android-test-apks }
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - run: apps/android/emulator-test.sh ${{ matrix.api }} ${{ matrix.device }} debug.apk test.apk shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "android-screenshots-${{ matrix.api }}", path: shots }
+      - name: Screenshots in the log
+        if: always()
+        run: |
+          pip install -q pillow
+          python3 - <<'P'
+          import base64, glob, io, os
+          from PIL import Image
+          for f in sorted(glob.glob("shots/*.png")):
+              im = Image.open(f).convert("RGB"); im.thumbnail((900, 900)); b = io.BytesIO(); im.save(b, "JPEG", quality=60)
+              print("SHOT", os.path.basename(f)[:-4]); print(base64.b64encode(b.getvalue()).decode()); print("ENDSHOT")
+          P
