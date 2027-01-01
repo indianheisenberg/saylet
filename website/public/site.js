@@ -7,7 +7,7 @@ const FILES = {
   windows: [/\.msi$/i, /\.exe$/i, /(^|[-_.])win.*\.zip$/i],
   android: [/\.apk$/i],
 };
-const NAMES = { macos: 'Mac', windows: 'Windows', android: 'Android', ios: 'iPhone' };
+const NAMES = { macos: 'macOS', windows: 'Windows', android: 'Android', ios: 'iPhone' };
 
 function mine() {
   const ua = navigator.userAgent;
@@ -41,15 +41,18 @@ function offer(os, text, href, detail) {
   const small = document.createElement('small');
   small.textContent = detail;
   $(os).querySelector('.get').replaceChildren(link(text, href, 'amber'), small);
-  if (os === mine()) {
-    $('get').textContent = `${text} for ${NAMES[os]}`;
-    $('get').href = href;
-  }
+  if (os === mine()) for (const a of document.querySelectorAll('.main')) a.href = href;
 }
 
 async function downloads() {
   const os = mine();
-  if (os) $(os).classList.add('mine');
+  if (os) {
+    $(os).classList.add('mine');
+    $(os).parentNode.prepend($(os));
+    for (const a of document.querySelectorAll('.main')) a.textContent = `Download for ${NAMES[os]}`;
+    const others = Object.keys(NAMES).filter(n => n !== os).map(n => NAMES[n]);
+    $('also').replaceChildren('Also for ', link(`${others[0]}, ${others[1]} and ${others[2]}`, '#download'), '.');
+  }
   const store = $('ios').dataset.store;
   if (store) offer('ios', 'Get the app', store, /testflight/.test(store) ? 'Test version, through TestFlight' : 'On the App Store');
 
@@ -113,7 +116,7 @@ function remember(text) {
   p.textContent = text;
   row.append(time, p);
   $('history').prepend(row);
-  while ($('history').children.length > 4) $('history').lastChild.remove();
+  while ($('history').children.length > 3) $('history').lastChild.remove();
 }
 
 function press() {
