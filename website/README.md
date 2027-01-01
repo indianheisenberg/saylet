@@ -12,8 +12,8 @@ To see it locally: `website/build.sh`, then `python3 -m http.server -d website/p
 ## The demo
 
 It is real dictation: `demo/` compiles the apps' speech engine to WebAssembly, and `public/engine.js` runs it in a worker.
-`build.sh` puts the engine and the English and Hindi models into `public/demo`, which isn't in git. A visitor who starts the
-demo downloads about 36 MB once. GitHub Pages has a soft limit of 100 GB a month, so about 2,700 such visitors: with more,
+`build.sh` puts the engine and the English and Hindi models into `public/demo`, which isn't in git. The
+browser fetches them (36 MB, once) when a visitor first reaches for the button, and records meanwhile. GitHub Pages has a soft limit of 100 GB a month, so about 2,700 such visitors: with more,
 move `public/demo` to another host. When the models change, change `CACHE` in `engine.js`.
 
 ## How downloads appear

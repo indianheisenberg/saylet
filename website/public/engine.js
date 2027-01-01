@@ -73,22 +73,33 @@ function push(sound) {
   if (pcm.length) wasm.push(put(pcm), pcm.length);
 }
 
-onmessage = async ({ data: m }) => {
+let going = false;
+
+async function handle(m) {
   try {
     if (m.load) {
       await load(m.load);
-      postMessage({ ready: m.load });
     } else if (m.begin) {
+      going = false;
+      if (!models[m.begin]) throw new Error('not loaded');
       [step, held, at] = [m.rate / 16000, new Float32Array(0), 0];
       if (!wasm.begin(models[m.begin], m.begin === 'hi')) throw new Error(answer());
+      going = true;
+    } else if (!going) {
+      // the rest of a dictation that failed
     } else if (m.sound) {
       push(m.sound);
     } else if (m.finish) {
+      going = false;
       push(new Float32Array(Math.ceil(step * 32)));
       wasm.finish();
       postMessage({ text: answer() });
     }
   } catch (e) {
-    postMessage({ error: String(e?.message ?? e), lang: m.load });
+    postMessage({ error: String(e?.message ?? e), lang: m.load ?? m.begin });
   }
-};
+}
+
+// One after the other: sound that comes while the model loads waits for it.
+let turn = Promise.resolve();
+onmessage = ({ data }) => { turn = turn.then(() => handle(data)); };

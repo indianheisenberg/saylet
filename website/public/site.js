@@ -90,22 +90,21 @@ downloads();
 const NOTES = { notes: ['Saturday', 'Things to sort out before the trip. '], mail: ['To: Priya', 'Hi Priya,\n'], chat: ['Weekend plans', ''] };
 const MEGABYTES = { en: 36, hi: 34 };
 const talk = $('fn'), page = $('page');
-let app = 'notes', lang = 'en', state = 'off'; // off, loading, ready, listening, working
+let app = 'notes', lang = 'en', state = 'ready'; // ready, listening, working
 let worker, mic, starting, since = 0, idle, limit;
-const loaded = new Set();
+const asked = new Set(); // the languages whose model is loading or loaded
 
 const say = text => { $('heard').textContent = text; };
 
 function become(next, text) {
   state = next;
-  talk.textContent = next === 'off' ? 'Try it with your voice' : next === 'loading' ? 'Getting ready' : next === 'listening' ? 'Listening' : next === 'working' ? 'Writing' : 'Hold to talk';
+  talk.textContent = next === 'listening' ? 'Listening' : next === 'working' ? 'Writing' : 'Hold to talk';
   talk.classList.toggle('down', next === 'listening');
-  talk.setAttribute('aria-disabled', next === 'loading' || next === 'working');
+  talk.setAttribute('aria-disabled', next === 'working');
   if (next !== 'listening') for (const bar of $('pill').children) bar.style.transform = '';
   say(text);
 }
 
-const invite = () => become('off', `The first time, this downloads the speech model (${MEGABYTES[lang]} MB).`);
 const HOW = 'Hold the button while you speak, or tap it to start and stop.';
 
 async function openMic() {
@@ -137,18 +136,17 @@ function micTrouble(e) {
   closeMic();
   const why = e?.name === 'NotAllowedError' ? 'The microphone is blocked. Allow it for this site in your browser, then try again.'
     : e?.name === 'NotFoundError' ? 'No microphone was found.' : 'The microphone couldn’t be opened here.';
-  become(loaded.has(lang) ? 'ready' : 'off', why);
+  become('ready', why);
 }
 
 function fromWorker({ data: m }) {
-  if (m.bytes && state === 'loading' && m.lang === lang) {
-    say(`Downloading the speech model: ${Math.min(99, Math.round(m.bytes / MEGABYTES[lang] / 1e4))}%`);
-  } else if (m.ready) {
-    loaded.add(m.ready);
-    if (state === 'loading' && m.ready === lang) become('ready', HOW);
+  if (m.bytes) {
+    // only someone quicker than their connection sees this
+    if (state === 'working' && m.lang === lang) say(`Getting the speech engine ready: ${Math.min(99, Math.round(m.bytes / MEGABYTES[lang] / 1e4))}%`);
   } else if (m.error) {
     console.error(m.error);
-    if (!m.lang || m.lang === lang) become(loaded.has(lang) ? 'ready' : 'off', m.lang ? 'The speech model couldn’t be loaded. Please try again.' : 'Something went wrong. Please try again.');
+    asked.delete(m.lang);
+    if (state !== 'ready') become('ready', 'The speech engine couldn’t start. Please try again.');
   } else if ('text' in m) {
     idle = setTimeout(closeMic, 60000);
     become('ready', m.text ? 'That was written on your device. Your voice wasn’t uploaded.' : 'Didn’t catch that. Try again, a little closer to the microphone.');
@@ -175,25 +173,27 @@ function remember(text) {
   while ($('history').children.length > 3) $('history').lastChild.remove();
 }
 
-async function prepare() {
-  if (!navigator.mediaDevices?.getUserMedia || !self.AudioWorkletNode || !self.DecompressionStream) return become('off', 'This browser can’t run the demo. A current Chrome, Edge, Firefox or Safari can.');
-  become('loading', 'Allow the microphone to start.');
-  try {
-    await openMic();
-  } catch (e) {
-    return micTrouble(e);
-  }
+// Fetches the engine and the model, ahead of the first words if possible. What is said meanwhile waits in the worker.
+function warm() {
   if (!worker) {
     worker = new Worker('engine.js');
     worker.onmessage = fromWorker;
-    worker.onerror = () => { worker = null; become('off', 'The demo couldn’t be loaded. Please try again.'); };
+    worker.onerror = () => {
+      worker = null;
+      asked.clear();
+      if (state !== 'ready') become('ready', 'The speech engine couldn’t start. Please try again.');
+    };
   }
-  say('Downloading the speech model');
-  worker.postMessage({ load: lang });
+  if (!asked.has(lang)) {
+    asked.add(lang);
+    worker.postMessage({ load: lang });
+  }
 }
 
 async function start() {
+  if (!navigator.mediaDevices?.getUserMedia || !self.AudioWorkletNode || !self.DecompressionStream) return become('ready', 'This browser can’t run the demo. A current Chrome, Edge, Firefox or Safari can.');
   become('listening', 'Opening the microphone');
+  warm();
   since = performance.now();
   starting = true;
   try {
@@ -216,7 +216,7 @@ function stop() {
   // the end of the last word is still on its way
   setTimeout(() => {
     if (state !== 'listening') return;
-    become('working', '');
+    become('working', 'One moment');
     worker.postMessage({ finish: true });
   }, 150);
 }
@@ -230,8 +230,8 @@ function press() {
   }
 }
 function release() {
-  // a tap keeps it listening until the next one
-  const held = pressed && performance.now() - since > 350;
+  // a tap keeps it listening until the next one, and so does letting go to answer the microphone question
+  const held = pressed && !starting && performance.now() - since > 350;
   if (held) stop();
   else if (pressed && state === 'listening' && !starting) say('Press the button again when you’re done.');
   pressed = false;
@@ -251,23 +251,21 @@ page.setSelectionRange(page.value.length, page.value.length);
 $('lang').addEventListener('change', e => {
   if (state === 'listening' || state === 'working') return void (e.target.value = lang);
   lang = e.target.value;
-  if (loaded.has(lang)) become('ready', HOW);
-  else if (loaded.size || state === 'loading') prepare();
-  else invite();
+  if (worker) warm();
 });
 
 talk.addEventListener('click', e => {
-  if (state === 'off') prepare();
-  else if (e.detail === 0 && !e.pointerType) press(); // screen readers send a click with no press before it
+  if (e.detail === 0 && !e.pointerType) press(); // screen readers send a click with no press before it
 });
 talk.addEventListener('pointerdown', e => { if (e.button === 0) press(); });
+talk.addEventListener('pointerenter', warm);
 talk.addEventListener('contextmenu', e => e.preventDefault());
 talk.addEventListener('keydown', e => {
-  if (e.key !== ' ' && e.key !== 'Enter' || state === 'off') return;
+  if (e.key !== ' ' && e.key !== 'Enter') return;
   e.preventDefault();
   if (!e.repeat) press();
 });
-talk.addEventListener('keyup', e => { if (state !== 'off') e.preventDefault(); release(); });
+talk.addEventListener('keyup', e => { e.preventDefault(); release(); });
 addEventListener('pointerup', release);
 addEventListener('pointercancel', release);
 addEventListener('blur', release);
@@ -276,4 +274,4 @@ document.addEventListener('visibilitychange', () => {
   stop();
   if (state === 'ready') closeMic();
 });
-invite();
+become('ready', HOW);
