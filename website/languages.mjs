@@ -15,7 +15,6 @@ const items = all.map(([, code, name]) => {
 });
 const html = fs.readFileSync(page, 'utf8')
   .replace(/(<!-- languages:start -->\n)[^]*?(<!-- languages:end -->)/, (_, a, b) => a + items.join('\n') + '\n' + b)
-  .replace(/Speaks \d+ languages/, `Speaks ${all.length} languages`)
-  .replace(/<b>\d+<\/b> languages/, `<b>${all.length}</b> languages`);
+  .replace(/<h2>\d+ languages/, `<h2>${all.length} languages`);
 fs.writeFileSync(page, html);
 console.log(`${all.length} languages`);
