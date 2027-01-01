@@ -103,6 +103,11 @@ if let i = CommandLine.arguments.firstIndex(of: "--screenshots"), i + 1 < Comman
     MainActor.assumeIsolated { Screenshots.run(CommandLine.arguments[i + 1]) }
     exit(0)
 }
+// two of them would both type
+if let other = NSRunningApplication.runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier ?? "").first(where: { $0 != .current && !$0.isTerminated }) {
+    other.activate(options: [])
+    exit(0)
+}
 let delegate = MainActor.assumeIsolated { AppDelegate() }
 app.delegate = delegate
 app.setActivationPolicy(.accessory)

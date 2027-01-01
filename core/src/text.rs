@@ -26,6 +26,51 @@ impl Dictionary {
         d
     }
 
+    /// Writes the user's words as the user does: "tinyasr" and "tiny ASR" become "TinyASR". Spaces only count as a
+    /// difference in short words, which are easily made of others by chance.
+    pub fn spell(&self, text: &str) -> String {
+        let t: Vec<char> = text.chars().collect();
+        let low = |c: char| c.to_lowercase().next().unwrap_or(c);
+        let words: Vec<(Vec<char>, &str)> = self.phrases.iter().map(|p| {
+            (p.chars().filter(|c| !c.is_whitespace()).map(low).collect::<Vec<_>>(), p.as_str())
+        }).filter(|p| !p.0.is_empty()).collect();
+        // where the match of `w` at `i` ends
+        let hit = |i: usize, w: &[char], p: &str| {
+            let loose = w.len() >= 6;
+            let (mut i, mut spaces) = (i, 0);
+            for (k, c) in w.iter().enumerate() {
+                if k > 0 && t.get(i) == Some(&' ') {
+                    spaces += 1;
+                    i += 1;
+                }
+                if t.get(i).map(|x| low(*x)) != Some(*c) {
+                    return None;
+                }
+                i += 1;
+            }
+            let exact = spaces == p.chars().filter(|c| c.is_whitespace()).count();
+            ((loose || exact) && !t.get(i).is_some_and(|c| in_word(*c))).then_some(i)
+        };
+        let mut out = String::with_capacity(text.len());
+        let mut i = 0;
+        while i < t.len() {
+            let start = in_word(t[i]) && (i == 0 || !in_word(t[i - 1]));
+            let found = if start { words.iter().filter_map(|(w, p)| hit(i, w, p).map(|e| (e, *p))).max_by_key(|f| f.0) } else { None };
+            match found {
+                Some((end, p)) => {
+                    // a word written small keeps the capital that begins a sentence
+                    if t[i].is_uppercase() && !p.chars().any(char::is_uppercase) { out.push_str(&capitalize(p)) } else { out.push_str(p) }
+                    i = end;
+                }
+                None => {
+                    out.push(t[i]);
+                    i += 1;
+                }
+            }
+        }
+        out
+    }
+
     /// Makes the replacements where whole words match, in any case. What was put in isn't looked at again.
     pub fn replace(&self, text: &str) -> String {
         let t: Vec<char> = text.chars().collect();
@@ -201,6 +246,14 @@ pub fn clean(text: &str, lang: &str, fillers: bool, commands: bool) -> (String, 
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn spells_the_users_words() {
+        let d = super::Dictionary::parse("TinyASR\nlanding page\nAna\ntooltip");
+        assert_eq!(d.spell("tinyasr and Tiny ASR."), "TinyASR and TinyASR.");
+        assert_eq!(d.spell("Landing Page, a tool tip"), "Landing page, a tooltip");
+        assert_eq!(d.spell("an a, ana, banana, tinyasrs"), "an a, Ana, banana, tinyasrs");
+    }
+
     use super::*;
 
     fn c(s: &str) -> String {

@@ -4,10 +4,16 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 
-use tinyasr::{DEFAULT_BEAM, DEFAULT_CONTEXT_SCORE, Models, Transcription, Word};
+use tinyasr::{DEFAULT_BEAM, Models, Transcription, Word};
 
 use crate::large::Large;
 use crate::{Dictated, Dictionary, Engine, Settings, latin, text};
+
+/// The app's own name is always in the dictionary.
+const NAME: &str = "Saylet";
+/// How strongly the dictionary's words are preferred. At the engine's own 1.3, made-up names were still missed; 4 found
+/// most of them and changed nothing else in the test sentences.
+const CONTEXT_SCORE: f32 = 4.0;
 
 /// How much is heard before the language is decided, when the user speaks several.
 const DETECT: usize = 4 * 16_000;
@@ -33,7 +39,7 @@ struct Running {
 
 impl Pass {
     pub(crate) fn new(engine: Arc<Engine>, settings: Settings) -> Pass {
-        let dictionary = Dictionary::parse(&settings.dictionary);
+        let dictionary = Dictionary::parse(&format!("{}\n{NAME}", settings.dictionary));
         let large = engine.large().map(|l| (l, Vec::new()));
         Pass { engine, settings, dictionary, heard: Vec::new(), running: None, words: Vec::new(), large }
     }
@@ -51,7 +57,7 @@ impl Pass {
         let m: &'static Models = unsafe { &*Arc::as_ptr(&models) };
         let mut t = Transcription::new(m, &lang, DEFAULT_BEAM)?;
         let phrases: Vec<&str> = self.dictionary.phrases.iter().map(String::as_str).collect();
-        t.set_context_phrases(&phrases, DEFAULT_CONTEXT_SCORE);
+        t.set_context_phrases(&phrases, CONTEXT_SCORE);
         t.push(&std::mem::take(&mut self.heard));
         self.running = Some(Running { t, lang, _models: models });
         Ok(())
@@ -115,7 +121,7 @@ impl Pass {
         if s.latin && latin::applies(&lang) {
             out = latin::write(&out);
         }
-        Ok(Dictated { text: self.dictionary.replace(&out), lang, undo })
+        Ok(Dictated { text: self.dictionary.replace(&self.dictionary.spell(&out)), lang, undo })
     }
 }
 
