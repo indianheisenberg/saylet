@@ -105,7 +105,7 @@ if let i = CommandLine.arguments.firstIndex(of: "--screenshots"), i + 1 < Comman
 }
 // two of them would both type
 if let other = NSRunningApplication.runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier ?? "").first(where: { $0 != .current && !$0.isTerminated }) {
-    other.activate()
+    other.activate(options: [])
     exit(0)
 }
 let delegate = MainActor.assumeIsolated { AppDelegate() }
