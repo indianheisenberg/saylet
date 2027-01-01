@@ -1,15 +1,10 @@
 # Website
 
 The landing page: plain HTML, CSS and JavaScript in `public/`. Only the demo needs building. `.github/workflows/website.yml`
-publishes it to GitHub Pages on every push to `main` that changes it, once the site is switched on.
+publishes it to GitHub Pages on every push to `main` that changes it, or the speech engine.
 
-## Switching it on
-
-It waits for the first Mac release. Then:
-
-1. Check that the page is true of that release: features, history, updates, the Mac install steps, `privacy.html`.
-2. In the repository settings, set Pages > Source to GitHub Actions.
-3. Add the repository variable `WEBSITE_LIVE` with the value `true`, and run the Website workflow.
+Repository settings > Pages > Source must be GitHub Actions. Before each release, check that the page and `privacy.html` are
+true of it: features, history, updates, the Mac install steps.
 
 To see it locally: `website/build.sh`, then `python3 -m http.server -d website/public`. Browsers allow the microphone on
 `localhost` and on https only.

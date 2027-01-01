@@ -20,7 +20,7 @@ jobs:
         with: { path: website/public, retention-days: 1 }
   publish:
     needs: build
-    if: github.event_name != 'pull_request' && vars.WEBSITE_LIVE == 'true' # see website/README.md
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions: { pages: write, id-token: write }
     concurrency: { group: pages, cancel-in-progress: false }
