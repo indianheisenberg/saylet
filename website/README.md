@@ -35,9 +35,10 @@ offers the newest one that has a matching file. Full releases come before prerel
 | macOS | `*.dmg`, or `*mac*.zip` |
 | Windows | `*.msi`, `*.exe`, or `*-win*.zip` |
 | Android | `*.apk` |
-| iOS | none: put the App Store or TestFlight link in `data-store` on `<li id="ios">` |
+| iOS | none: the page says "Coming soon" |
 
-Until there is one, the platform says "Not ready yet".
+Until there is one, the platform says "Coming soon". With one, its install steps appear (`#macos-steps` and so on in
+`index.html`), and open when someone clicks its download. Keep them true of what each system shows.
 
 ## Keeping it true
 

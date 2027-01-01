@@ -7,7 +7,7 @@ const FILES = {
   windows: [/\.msi$/i, /\.exe$/i, /(^|[-_.])win.*\.zip$/i],
   android: [/\.apk$/i],
 };
-const NAMES = { macos: 'macOS', windows: 'Windows', android: 'Android', ios: 'iPhone' };
+const NAMES = { macos: 'Mac', windows: 'Windows', android: 'Android' };
 
 function mine() {
   const ua = navigator.userAgent;
@@ -40,21 +40,33 @@ function link(text, href, className) {
 function offer(os, text, href, detail) {
   const small = document.createElement('small');
   small.textContent = detail;
-  $(os).querySelector('.get').replaceChildren(link(text, href, 'amber'), small);
-  if (os === mine()) for (const a of document.querySelectorAll('.main')) a.href = href;
+  const get = link(text, href, 'amber');
+  $(os).querySelector('.get').replaceChildren(get, small);
+  // the download starts, and the page shows what to do with it
+  const buttons = os === mine() ? [get, ...document.querySelectorAll('.main')] : [get];
+  for (const a of buttons) {
+    a.href = href;
+    a.addEventListener('click', () => {
+      for (const other in FILES) $(`${other}-steps`).open = other === os;
+      $(`${os}-steps`).scrollIntoView({ block: 'center' });
+    });
+  }
 }
+
+const SOON = 'Coming soon to iPhone. Made for Mac, Windows and Android.';
 
 async function downloads() {
   const os = mine();
   if (os) {
     $(os).classList.add('mine');
-    $(os).parentNode.prepend($(os));
-    for (const a of document.querySelectorAll('.main')) a.textContent = `Download for ${NAMES[os]}`;
-    const others = Object.keys(NAMES).filter(n => n !== os).map(n => NAMES[n]);
-    $('also').replaceChildren('Also for ', link(`${others[0]}, ${others[1]} and ${others[2]}`, '#download'));
+    if (os === 'ios') $('also').textContent = SOON;
+    else {
+      $(os).parentNode.prepend($(os));
+      for (const a of document.querySelectorAll('.main')) a.textContent = `Download for ${NAMES[os]}`;
+      const others = Object.keys(NAMES).filter(n => n !== os).map(n => NAMES[n]);
+      $('also').replaceChildren('Also for ', link(`${others[0]} and ${others[1]}`, '#download'), '. iPhone is coming soon.');
+    }
   }
-  const store = $('ios').dataset.store;
-  if (store) offer('ios', 'Get the app', store, /testflight/.test(store) ? 'Test version, through TestFlight' : 'On the App Store');
 
   let releases;
   try {
@@ -63,11 +75,10 @@ async function downloads() {
     releases = await answer.json();
   } catch {
     for (const os in FILES) $(os).querySelector('.get').replaceChildren(link('See versions on GitHub', `https://github.com/${REPO}/releases`));
-    if (!store) $('ios').querySelector('.get').textContent = 'Not on the App Store yet';
     return;
   }
 
-  let any = !!store;
+  let any = false;
   for (const os in FILES) {
     const found = pick(releases, FILES[os]);
     if (!found) {
@@ -76,14 +87,11 @@ async function downloads() {
       continue;
     }
     any = true;
-    if (os === 'macos') $('mac-help').hidden = false;
+    $(`${os}-steps`).hidden = false;
+    if (os === mine()) $(`${os}-steps`).open = true;
     const { file, release } = found;
     const size = `${Math.max(1, Math.round(file.size / 1e6))} MB`;
     offer(os, 'Download', file.browser_download_url, `${release.prerelease ? 'Test version' : 'Version'} ${release.tag_name.replace(/^\D+/, '')}, ${size}`);
-  }
-  if (!store) {
-    $('ios').querySelector('.get').textContent = 'Coming soon';
-    if (os === 'ios') $('also').textContent = 'Coming soon to iPhone';
   }
   if (!any) $('state').replaceChildren(
     'The first version is almost here. ', link('Follow it on GitHub', `https://github.com/${REPO}`), ' to hear when it’s out.');
