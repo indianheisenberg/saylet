@@ -1,0 +1,6 @@
+// To run Saylet on your own iPhone, make a file Local.xcconfig next to this one with your team and a prefix of your own:
+//   DEVELOPMENT_TEAM = ABCDE12345
+//   BUNDLE_PREFIX = com.example.saylet
+BUNDLE_PREFIX = app.saylet.ios
+APP_GROUP = group.$(BUNDLE_PREFIX)
+#include? "Local.xcconfig"

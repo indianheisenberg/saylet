@@ -1,0 +1,4 @@
+build/
+Saylet.xcodeproj/
+App/Assets.xcassets/AppIcon.appiconset/icon.png
+Local.xcconfig
