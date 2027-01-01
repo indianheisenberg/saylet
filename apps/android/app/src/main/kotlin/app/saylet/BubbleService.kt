@@ -77,10 +77,14 @@ class BubbleService : AccessibilityService(), Dictation.Screen, BubbleView.Actio
     override fun onAccessibilityEvent(e: AccessibilityEvent) = lookSoon()
 
     private val lookNow = Runnable { look() }
+    private val lookAgain = Runnable { look() }
 
     private fun lookSoon(ms: Long = 60) {
         main.removeCallbacks(lookNow)
         main.postDelayed(lookNow, ms)
+        // Right after a change Android may not know the field yet, and no further event has to follow.
+        main.removeCallbacks(lookAgain)
+        for (later in longArrayOf(500, 1500)) main.postDelayed(lookAgain, ms + later)
     }
 
     private fun look() {

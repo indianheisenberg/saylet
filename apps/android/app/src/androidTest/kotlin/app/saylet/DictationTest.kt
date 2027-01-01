@@ -143,7 +143,8 @@ class DictationTest {
 
     @Test fun passwordFieldsAreLeftAlone() {
         openSaylet()
-        trial().click()
+        val plain = trial()
+        plain.click()
         button("Dictate")
         val activity = activity()
         lateinit var secret: EditText
@@ -151,8 +152,14 @@ class DictationTest {
             secret = EditText(activity).apply { inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD; contentDescription = "secret" }
             activity.findViewById<ViewGroup>(android.R.id.content).addView(secret, ViewGroup.LayoutParams(600, 200))
         }
-        device.wait(Until.findObject(By.desc("secret")), 5000).click()
-        assertTrue("no button over a password", device.wait(Until.gone(By.desc("Dictate")), 5000))
+        val password = device.wait(Until.findObject(By.desc("secret")), 5000)
+        // back and forth, because Android tells of a new field sooner or later
+        repeat(5) {
+            if (it > 0) { plain.click(); button("Dictate") }
+            password.click()
+            until("the password field has the cursor", 5000) { secret.isFocused }
+            until("no button is over a password", 5000) { !device.hasObject(By.desc("Dictate")) }
+        }
         test.runOnMainSync { assertFalse(app.dictation.screen!!.insert("hello")) }
         test.runOnMainSync { assertEquals("", secret.text.toString()) }
     }
