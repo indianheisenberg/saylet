@@ -1,0 +1,38 @@
+name: Windows
+on:
+  workflow_call: { inputs: { release: { type: boolean, default: false } } }
+  push: { branches: [main], paths: [apps/windows/**, core/**, engine/**, assets/**, scripts/**, Cargo.*, .github/workflows/windows.yml] }
+  pull_request: { paths: [apps/windows/**, core/**, engine/**, assets/**, scripts/**, Cargo.*, .github/workflows/windows.yml] }
+permissions: { contents: read }
+concurrency: { group: "windows-${{ github.ref }}-${{ inputs.release }}", cancel-in-progress: "${{ github.event_name == 'pull_request' }}" }
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 40
+    steps:
+      - run: git config --global core.autocrlf input # the scripts run in bash
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with: { path: models, key: "models-${{ hashFiles('core/src/catalog.rs') }}" }
+      - run: cargo test -p saylet-core --lib
+      - run: apps/windows/build.ps1
+        shell: pwsh
+        env: { VERSION: "${{ inputs.release && github.ref_name || '' }}" }
+      - uses: actions/upload-artifact@v4
+        with: { name: "${{ inputs.release && 'release-windows' || 'Saylet-windows' }}", path: build/Saylet-windows-setup.exe }
+      # a virtual audio cable: what the test plays is what the microphone hears
+      - uses: LABSN/sound-ci-helpers@19599c3a177e6420c061a473b5aa63d1bc73c925 # v1
+      - name: Install and use the app
+        timeout-minutes: 10
+        shell: pwsh
+        run: |
+          # not -Wait: that would also wait for Saylet itself, which the installer starts
+          (Start-Process build\Saylet-windows-setup.exe '/VERYSILENT /SUPPRESSMSGBOXES' -PassThru).WaitForExit()
+          dotnet build apps/windows/test -c Release -v quiet -o build/test
+          & build\test\EndToEnd.exe "$env:LOCALAPPDATA\Programs\Saylet\Saylet.exe" core\tests\data\jfk.wav build\shots
+          $failed = $LASTEXITCODE
+          if (Test-Path "$env:LOCALAPPDATA\Saylet\crash.txt") { Get-Content "$env:LOCALAPPDATA\Saylet\crash.txt"; $failed = 1 }
+          exit $failed
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: Saylet-windows-screenshots, path: build/shots }
