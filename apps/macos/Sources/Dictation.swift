@@ -15,7 +15,6 @@ final class Dictation: ObservableObject {
     @Published private(set) var largeBytes: Int64 = 0
     @Published private(set) var entries: [Entry] = []
     @Published private(set) var stats = Stats()
-    @Published private(set) var installed: Set<String> = []
     @Published var query = "" { didSet { if query != oldValue { reloadHistory() } } }
     @Published private(set) var micAllowed = false
     @Published private(set) var accessibilityAllowed = false
@@ -45,7 +44,6 @@ final class Dictation: ObservableObject {
             entries = [(0, "Let's move the review to Thursday, so everyone has time to read the draft first."), (1, "Kal meeting hai, office jana hai."), (30, "Thanks, that works for me. I'll bring the printed copies and the two sample boards, and we can decide on the colors together before lunch.")]
                 .map { Entry(id: UInt64(100 - $0.0), time: now - UInt64($0.0) * 3_600_000, text: $0.1, lang: "en", app: "Notes") }
             stats = Stats(words: 13_400, wpm: 134, streak: 8)
-            installed = ["en", "ru", "uk", "hi", "mr", "ur"]
             micAllowed = true
             large = .notAdded
             largeBytes = 574_041_195
@@ -128,9 +126,7 @@ final class Dictation: ObservableObject {
                 }
                 models = .loading
                 try await run { try $0.prepare(langs) }
-                let here = try await run { core in try Core.languages.map(\.code).filter { try core.missing([$0]).isEmpty } }
                 try Task.checkCancellation()
-                installed = Set(here)
                 models = .ready
             } catch {
                 if !Task.isCancelled { models = .failed(error.localizedDescription) }

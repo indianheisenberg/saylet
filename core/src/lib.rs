@@ -26,6 +26,20 @@ const VAD: &str = "silero_vad.onnx";
 const LID: &str = "tinylid.bin";
 const PARA: &str = "tinypar.tpar";
 
+/// The languages in every app from the start.
+pub const BUILT_IN: &[&str] = &["en", "hi"];
+
+/// The languages that the apps offer to add: widely spoken ones, not everything in the catalog.
+pub const MORE: &[&str] = &[
+    "ar", "bn", "zh", "fr", "de", "gu", "id", "it", "ja", "kn", "ko", "ml", "mr", "pt", "pa", "es", "ta", "te", "tr", "ur", "vi",
+];
+
+/// What the apps show: (code, English name, pack file, built in), the built-in ones first.
+pub fn offered() -> Vec<(&'static str, &'static str, &'static str, bool)> {
+    let all = BUILT_IN.iter().map(|c| (c, true)).chain(MORE.iter().map(|c| (c, false)));
+    all.filter_map(|(code, built_in)| catalog::LANGUAGES.iter().find(|l| l.0 == *code).map(|l| (l.0, l.1, l.2, built_in))).collect()
+}
+
 /// The pack file (as downloaded, `.gz`) that recognizes `lang`.
 pub fn pack_of(lang: &str) -> Option<&'static str> {
     catalog::LANGUAGES.iter().find(|l| l.0 == lang).map(|l| l.2)
@@ -215,5 +229,16 @@ impl Engine {
         let mut p = session::Pass::new(self.clone(), s.clone());
         p.push(pcm)?;
         p.finish()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn offers_major_languages_only() {
+        let l = super::offered();
+        assert_eq!(l.len(), super::BUILT_IN.len() + super::MORE.len()); // each is in the catalog
+        assert_eq!(l.iter().filter(|l| l.3).map(|l| l.1).collect::<Vec<_>>(), ["English", "Hindi"]);
+        assert!(l[2..].windows(2).all(|w| w[0].1 < w[1].1), "by name");
     }
 }
