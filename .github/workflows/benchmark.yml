@@ -1,0 +1,16 @@
+name: Benchmark
+on:
+  workflow_dispatch:
+  pull_request: { paths: [benchmark/**, .github/workflows/benchmark.yml] }
+permissions: { contents: read }
+jobs:
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: sysctl -n machdep.cpu.brand_string hw.ncpu; sw_vers
+      - run: benchmark/run.sh
+      - run: |
+          python3 -m venv v; v/bin/pip -q install jiwer whisper-normalizer
+          for l in en_us hi_in; do v/bin/python benchmark/score.py benchmark/$l.tsv benchmark/out/${l}_*.tsv; done
