@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Saylet: voice typing for every app</title>
+<meta name="description" content="Hold a key, speak, let go. Saylet types what you said, in any app. Free, open source, and your voice stays on your device.">
+<meta name="theme-color" content="#f5f4f1">
+<link rel="canonical" href="https://indianheisenberg.github.io/saylet/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://indianheisenberg.github.io/saylet/">
+<meta property="og:title" content="Saylet: voice typing for every app">
+<meta property="og:description" content="Hold a key, speak, let go. Saylet types what you said, in any app. Free, open source, and your voice stays on your device.">
+<meta property="og:image" content="https://indianheisenberg.github.io/saylet/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preload" href="fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/eb-garamond.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script src="site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header>
+  <a class="logo" href="./"><img src="icon.svg" alt="" width="36" height="36">Saylet</a>
+  <nav aria-label="Main">
+    <a href="#features">Features</a>
+    <a href="#languages">Languages</a>
+    <a href="privacy.html">Privacy</a>
+    <a href="https://github.com/indianheisenberg/saylet">GitHub</a>
+  </nav>
+  <a class="amber" href="#download">Download</a>
+</header>
+
+<main id="main">
+<section class="hero">
+  <h1>Say it once, and it’s <em>written</em></h1>
+  <p>Saylet is voice typing for every app. Hold a key, speak, let go, and your words appear right where your cursor is.</p>
+  <p class="act"><a class="amber big main" href="#download">Download Saylet</a></p>
+  <p class="on">Free and open source. No sign-up. <span id="also">For Mac, Windows, Android and iPhone.</span></p>
+</section>
+
+<section class="stage" aria-label="Demo">
+  <svg class="glow" viewBox="0 0 1440 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><filter id="b" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="14"/></filter></defs><g filter="url(#b)"><rect x="12" y="240" width="46" height="120" rx="23" fill="#5d3813"/><rect x="92" y="195" width="46" height="210" rx="23" fill="#8a5220"/><rect x="172" y="225" width="46" height="150" rx="23" fill="#b06c2b"/><rect x="252" y="150" width="46" height="300" rx="23" fill="#e6a052"/><rect x="332" y="180" width="46" height="240" rx="23" fill="#c07a30"/><rect x="412" y="90" width="46" height="420" rx="23" fill="#f0b469"/><rect x="492" y="205" width="46" height="190" rx="23" fill="#8d5a2a"/><rect x="572" y="130" width="46" height="340" rx="23" fill="#d08a3e"/><rect x="652" y="50" width="46" height="500" rx="23" fill="#ffd9a0"/><rect x="732" y="160" width="46" height="280" rx="23" fill="#c98436"/><rect x="812" y="80" width="46" height="440" rx="23" fill="#f3ad5a"/><rect x="892" y="185" width="46" height="230" rx="23" fill="#9a5d24"/><rect x="972" y="110" width="46" height="380" rx="23" fill="#e0964a"/><rect x="1052" y="220" width="46" height="160" rx="23" fill="#7a4a1c"/><rect x="1132" y="155" width="46" height="290" rx="23" fill="#b87431"/><rect x="1212" y="235" width="46" height="130" rx="23" fill="#6b4117"/><rect x="1292" y="190" width="46" height="220" rx="23" fill="#94591f"/><rect x="1372" y="245" width="46" height="110" rx="23" fill="#553210"/></g></svg>
+  <div class="window">
+    <div class="tabs" role="group" aria-label="App to type into">
+      <button type="button" id="tab-notes" aria-pressed="true">Notes</button>
+      <button type="button" id="tab-mail" aria-pressed="false">Mail</button>
+      <button type="button" id="tab-chat" aria-pressed="false">Chat</button>
+      <select id="lang" aria-label="Language you speak"><option value="en">English</option><option value="hi">Hindi</option></select>
+    </div>
+    <p class="about" id="about">Saturday</p>
+    <textarea class="text" id="page" rows="4" aria-labelledby="about" spellcheck="false"></textarea>
+    <p class="quiet" id="said" aria-live="polite"></p>
+    <div class="hold">
+      <button type="button" class="amber" id="fn" aria-describedby="heard demo-note">Hold to talk</button>
+      <span class="pill" id="pill" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+      <span id="heard" role="status"></span>
+    </div>
+  </div>
+  <p class="note" id="demo-note">Try it with your own voice. This is the real thing, running in your browser. Nothing you say is uploaded.<span class="data"> The first try uses 36 MB of data.</span></p>
+</section>
+
+<section class="wrap facts" aria-label="Why Saylet">
+  <ul>
+    <li><h2>Free</h2><p>No price, no trial and no paid plan.</p></li>
+    <li><h2>Open source</h2><p>Anyone can <a href="https://github.com/indianheisenberg/saylet">read the code</a>, change it and share it.</p></li>
+    <li><h2>No sign-up</h2><p>No account and no email. Download it and start talking.</p></li>
+    <li><h2>On-device</h2><p>Speech becomes text on your own computer or phone.</p></li>
+  </ul>
+</section>
+
+<!-- The comparison with other dictation apps goes here, once its measurements and sources are in. -->
+
+<section class="tidy">
+  <div class="wrap">
+    <h2>You ramble. It tidies.</h2>
+    <div class="pair">
+      <figure><figcaption>What you say</figcaption><p><s>um</s> so the meeting went well <s>uh</s> they liked the second option more and <s>um</s> they want a price by friday</p></figure>
+      <figure><figcaption>What you get</figcaption><p>So the meeting went well. They liked the second option more, and they want a price by Friday.</p></figure>
+    </div>
+    <p class="after">Filler words go and punctuation is fixed. The wording stays yours.</p>
+  </div>
+</section>
+
+<section class="wrap features" id="features">
+  <h2>Teach it your words</h2>
+  <div class="bento">
+    <article class="f-snip"><h3>Snippets</h3><p>Say a short phrase and get the long version.</p>
+      <div class="show"><q>my address</q><b>14 Lake View Road, Flat 3, second floor, ring twice</b></div></article>
+    <article class="f-dict"><h3>Your own dictionary</h3><p>Add names and terms so they’re spelled right.</p>
+      <ul class="show"><li>Anoushka</li><li>Kubernetes</li><li>Saylet</li><li>Bengaluru</li></ul></article>
+    <article class="f-cmd"><h3>Spoken commands</h3><p>Shape the text without touching a key.</p>
+      <ul class="show"><li>“new line”</li><li>“new paragraph”</li><li>“scratch that”</li></ul></article>
+    <article class="f-hist"><h3>History</h3><p>Everything you’ve dictated, ready to search and copy. It’s text only, and it stays on your device.</p>
+      <ul class="show" id="history">
+        <li><span>9:42am</span><p>Can you send me the address again? I think I saved the old one.</p></li>
+        <li><span>9:15am</span><p>Idea for the talk: start with the mistake, then show how we found it.</p></li>
+      </ul></article>
+  </div>
+  <p class="after">Hold the key to talk, or double-tap it to go hands-free until you tap again.</p>
+</section>
+
+<section class="private" id="privacy">
+  <div class="wrap">
+    <h2>Your voice never leaves your device</h2>
+    <ol>
+      <li><h3>You speak</h3>Saylet listens only while you hold the key or switch it on.</li>
+      <li><h3>Your device writes it down</h3>The speech model is inside the app. It works without internet.</li>
+      <li><h3>The text lands in your app</h3>The sound is thrown away. Your history is text, and only you have it.</li>
+    </ol>
+    <p class="after">Saylet goes online only to look for updates, or to fetch a language or model you choose. <a href="privacy.html">Read the privacy page</a></p>
+  </div>
+</section>
+
+<section class="wrap tongues" id="languages">
+  <h2>Speaks 23 languages</h2>
+  <p>English and Hindi are built in. Add any of the others when you need it. Hindi is written in English letters unless you choose its own script.</p>
+  <ul>
+<!-- languages:start -->
+      <li>Arabic<small lang="ar" dir="rtl" style="text-align:left">العربية</small></li>
+      <li>Bengali<small lang="bn">বাংলা</small></li>
+      <li>Chinese<small lang="zh">中文</small></li>
+      <li>English</li>
+      <li>French<small lang="fr">français</small></li>
+      <li>German<small lang="de">Deutsch</small></li>
+      <li>Gujarati<small lang="gu">ગુજરાતી</small></li>
+      <li>Hindi<small lang="hi">हिन्दी</small></li>
+      <li>Indonesian<small lang="id">Bahasa Indonesia</small></li>
+      <li>Italian<small lang="it">italiano</small></li>
+      <li>Japanese<small lang="ja">日本語</small></li>
+      <li>Kannada<small lang="kn">ಕನ್ನಡ</small></li>
+      <li>Korean<small lang="ko">한국어</small></li>
+      <li>Malayalam<small lang="ml">മലയാളം</small></li>
+      <li>Marathi<small lang="mr">मराठी</small></li>
+      <li>Portuguese<small lang="pt">português</small></li>
+      <li>Punjabi<small lang="pa">ਪੰਜਾਬੀ</small></li>
+      <li>Spanish<small lang="es">español</small></li>
+      <li>Tamil<small lang="ta">தமிழ்</small></li>
+      <li>Telugu<small lang="te">తెలుగు</small></li>
+      <li>Turkish<small lang="tr">Türkçe</small></li>
+      <li>Urdu<small lang="ur" dir="rtl" style="text-align:left">اردو</small></li>
+      <li>Vietnamese<small lang="vi">Tiếng Việt</small></li>
+<!-- languages:end -->
+  </ul>
+  <p class="mix"><strong>Do you mix Hindi and English in one sentence?</strong> There’s an optional larger model for that. It can slow the app down.</p>
+</section>
+
+<section class="download" id="download">
+  <div class="wrap">
+  <h2>Get Saylet</h2>
+  <p id="state">Every version is also on <a href="https://github.com/indianheisenberg/saylet/releases">GitHub</a>.</p>
+  <ul class="apps">
+    <li id="macos"><svg viewBox="0 0 240 150" aria-hidden="true"><path fill="#1a1a1a" d="M40 26a10 10 0 0 1 10-10h140a10 10 0 0 1 10 10v96H40z"/><path fill="#fff" d="M47 23h146v92H47z"/><path fill="#e3dfd6" d="M47 23h146v9H47z"/><path fill="#f3ad5a" d="M162 25h9v5h-9z"/><path fill="#8b8880" d="M22 122h196v3a10 10 0 0 1-10 10H32a10 10 0 0 1-10-10z"/><use href="#mark" x="96" y="86"/></svg><h3>Mac</h3><p>Hold Fn, or a key you choose. For macOS 13 and later.</p><div class="get"></div></li>
+    <li id="android"><svg viewBox="0 0 240 150" aria-hidden="true"><path fill="#1a1a1a" d="M76 24a14 14 0 0 1 14-14h60a14 14 0 0 1 14 14v126H76z"/><path fill="#fff" d="M81 25a10 10 0 0 1 10-10h58a10 10 0 0 1 10 10v125H81z"/><circle cx="120" cy="23" r="3.500" fill="#1a1a1a"/><path fill="#e3dfd6" d="M81 104h78v46H81zM91 40h44v5H91zM91 52h56v5H91z"/><circle cx="146" cy="88" r="15" fill="#f3ad5a" stroke="#1a1a1a" stroke-width="1.500"/><g fill="#1a1a1a"><rect x="138" y="85" width="2.500" height="6" rx="1"/><rect x="142.500" y="81" width="2.500" height="14" rx="1"/><rect x="147" y="83" width="2.500" height="10" rx="1"/><rect x="151.500" y="86" width="2.500" height="4" rx="1"/></g></svg><h3>Android</h3><p>A floating mic button beside the keyboard you already use.</p><div class="get"></div></li>
+    <li id="ios" data-store=""><svg viewBox="0 0 240 150" aria-hidden="true"><path fill="#1a1a1a" d="M74 30a22 22 0 0 1 22-22h48a22 22 0 0 1 22 22v120H74z"/><path fill="#fff" d="M79 31a18 18 0 0 1 18-18h46a18 18 0 0 1 18 18v119H79z"/><rect x="106" y="18" width="28" height="8" rx="4" fill="#1a1a1a"/><path fill="#e3dfd6" d="M79 88h82v62H79zM91 42h44v5H91zM91 54h56v5H91z"/><use href="#mark" x="96" y="108"/></svg><h3>iPhone</h3><p>A keyboard with a mic, for any app you type in.</p><div class="get"></div></li>
+    <li id="windows"><svg viewBox="0 0 240 150" aria-hidden="true"><rect fill="#1a1a1a" x="28" y="12" width="184" height="108" rx="6"/><path fill="#fff" d="M34 18h172v96H34z"/><path fill="#e3dfd6" d="M34 104h172v10H34z"/><path fill="#f3ad5a" d="M188 106h9v6h-9z"/><path fill="#8b8880" d="M106 120h28v15h-28zM82 134h76v6H82z"/><use href="#mark" x="96" y="78"/></svg><h3>Windows</h3><p>Hold a key you choose, in any program.</p><div class="get"></div></li>
+  </ul>
+  <div class="install" id="mac-help">
+    <h3>Opening Saylet on a Mac the first time</h3>
+    <p>macOS will warn you that it can’t check Saylet for malicious software. It says this about every app that isn’t registered through Apple’s paid developer program, and Saylet isn’t yet. The <a href="https://github.com/indianheisenberg/saylet">source code</a> is public if you want to look first.</p>
+    <ol>
+      <li>Move Saylet to your Applications folder and open it. Close the warning.</li>
+      <li>Open System Settings, choose Privacy &amp; Security, and scroll down to Security.</li>
+      <li>Click <strong>Open Anyway</strong> next to Saylet, then confirm.</li>
+    </ol>
+    <p>You only do this once. These are <a href="https://support.apple.com/en-us/102445">Apple’s own steps</a>.</p>
+  
+  </div>
+  </div>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="mark" viewBox="0 0 48 20"  width="48" height="20"><rect width="48" height="20" rx="10" fill="#1a1a1a"/><g fill="#fff"><rect x="12" y="8" width="3" height="4" rx="1.500"/><rect x="17" y="6" width="3" height="8" rx="1.500"/><rect x="22" y="4" width="3" height="12" rx="1.500"/><rect x="27" y="6.500" width="3" height="7" rx="1.500"/></g><rect x="33" y="4" width="2" height="12" rx="1" fill="#f3ad5a"/></symbol></svg>
+</section>
+
+<section class="wrap faq" id="questions">
+  <h2>Questions</h2>
+  <div>
+    <details open><summary>Is it really free?</summary><p>Yes. Saylet is an open source project under the Apache 2.0 license. There’s nothing to buy and nothing held back.</p></details>
+    <details><summary>Do I need an account?</summary><p>No. There’s no sign-up or sign-in anywhere, in the app or on this site.</p></details>
+    <details><summary>Does it work without internet?</summary><p>Yes. Once it’s installed, English and Hindi work offline. You need a connection only to add another language or the larger model, or to get a new version.</p></details>
+    <details><summary>Which apps does it work in?</summary><p>Any app where you can type: notes, mail, chat, documents, the browser. It stays out of password fields.</p></details>
+    <details><summary>Can it handle two languages in one sentence?</summary><p>The built-in model writes one language at a time. For Hindi and English mixed together, add the optional larger model. It can slow the app down.</p></details>
+    <details><summary>Where do I report a problem?</summary><p>In <a href="https://github.com/indianheisenberg/saylet/issues">GitHub issues</a>. That does need a GitHub account, and what you write there is public.</p></details>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="end">
+    <p class="huge">Go on, say something</p>
+    <a class="dark main" href="#download">Download Saylet</a>
+  </div>
+  <div class="legal">
+    <p>Free under the <a href="https://github.com/indianheisenberg/saylet/blob/main/LICENSE">Apache 2.0 license</a>. Speech recognition by <a href="https://github.com/dkaraush/tinyasr">TinyASR</a>. An independent project, not made or endorsed by Telegram.</p>
+    <p><a href="privacy.html">Privacy</a> <a href="https://github.com/indianheisenberg/saylet">Source code</a> <a href="https://github.com/indianheisenberg/saylet/issues">Get help</a></p>
+  </div>
+</footer>
+</body>
+</html>
