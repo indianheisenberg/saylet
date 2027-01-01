@@ -1,7 +1,7 @@
 # Publishes a version: push a tag like v1.2.3. Its notes are the tag's message.
-name: Release
+name: Release rehearsal
 on:
-  push: { tags: ["v*.*.*"] }
+  push: { branches: ["v0.0.1"] }
 permissions: { contents: write }
 jobs:
   macos:
@@ -28,7 +28,4 @@ jobs:
       - run: scripts/sign_update.sh files/*
         env: { UPDATE_KEY: "${{ secrets.UPDATE_KEY }}" }
       - run: |
-          git fetch -f origin "$GITHUB_REF:$GITHUB_REF"
-          git tag -l --format='%(contents:body)' "$GITHUB_REF_NAME" > notes.md
-          gh release create "$GITHUB_REF_NAME" files/* --verify-tag --title "Saylet ${GITHUB_REF_NAME#v}" --notes-file notes.md
-        env: { GH_TOKEN: "${{ github.token }}" }
+          ls -l files; [ "$(ls files/*.sig | wc -l)" -ge 3 ]
