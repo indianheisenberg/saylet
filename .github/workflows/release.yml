@@ -12,10 +12,13 @@ jobs:
     uses: ./.github/workflows/android.yml
     with: { release: true }
     secrets: inherit
+  windows:
+    uses: ./.github/workflows/windows.yml
+    with: { release: true }
   # Other platforms: add a job like the one above, and its name to `needs`. Each uploads its files as an artifact
   # whose name starts with "release-".
   publish:
-    needs: [macos, android]
+    needs: [macos, android, windows]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
