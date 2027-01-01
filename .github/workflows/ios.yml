@@ -1,0 +1,53 @@
+name: iOS
+on:
+  push:
+    branches: [main]
+    paths: [apps/ios/**, core/**, engine/**, scripts/**, .github/workflows/ios.yml]
+  pull_request:
+    paths: [apps/ios/**, core/**, engine/**, scripts/**, .github/workflows/ios.yml]
+permissions: { contents: read }
+concurrency: { group: "ios-${{ github.ref }}", cancel-in-progress: true }
+jobs:
+  test:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with: { path: models, key: "models-${{ hashFiles('core/src/catalog.rs') }}" }
+      - run: which xcodegen || brew install xcodegen
+      - run: TARGETS=aarch64-apple-ios-sim apps/ios/setup.sh
+      - name: Start a simulator
+        run: |
+          xcodebuild -version; xcrun simctl list devices available | tail -40
+          id=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for r in sorted(d) for x in d[r] if 'iOS' in r and x['name'].startswith('iPhone')][-1])")
+          echo "SIM=$id" >> "$GITHUB_ENV"
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
+          xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" -b | tail -1
+      - name: Build
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing -project apps/ios/Saylet.xcodeproj -scheme Saylet -destination "id=$SIM" \
+            -derivedDataPath build/ios -quiet 2>&1 | tee build.log | { grep -E "error:|FAILED|(Keyboard|Shared|App)/.*warning:" | sort -u | head -60 || true; }
+      - name: Test
+        run: |
+          set -o pipefail
+          app=$(ls -d build/ios/Build/Products/Debug-iphonesimulator/Saylet.app)
+          xcrun simctl install "$SIM" "$app"
+          xcrun simctl privacy "$SIM" grant microphone app.saylet.ios
+          xcrun simctl spawn "$SIM" log stream --level debug --predicate 'process CONTAINS "Saylet" OR (process CONTAINS "WebKit" AND eventMessage CONTAINS[c] "capture")' > device.log & 
+          xcodebuild test-without-building -project apps/ios/Saylet.xcodeproj -scheme Saylet -destination "id=$SIM" \
+            -derivedDataPath build/ios -resultBundlePath build/result.xcresult 2>&1 | tee test.log | { grep -vE "^\s*(t =|$)" | tail -80; }
+      - name: Collect what happened
+        if: always()
+        run: |
+          kill %1 2>/dev/null || true
+          mkdir -p out; cp build.log test.log out/ || true; tail -c 3000000 device.log > out/device.log || true
+          xcrun xcresulttool export attachments --path build/result.xcresult --output-path out/shots || true
+          g=$(xcrun simctl get_app_container "$SIM" app.saylet.ios groups | awk '{print $2}'); echo "group: $g"
+          plutil -p "$g"/Library/Preferences/*.plist || true
+          plutil -extract report raw -o - "$g"/Library/Preferences/group.app.saylet.ios.plist | base64 -d || true
+          grep "SAYLET" device.log | cut -c1-400 | tail -40 || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: ios-test, path: out }

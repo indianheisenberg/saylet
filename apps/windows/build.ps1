@@ -25,7 +25,7 @@ if ($env:LARGE) {
 Run cargo rustc -p saylet-core --release @features --target x86_64-pc-windows-msvc --crate-type cdylib '--' @link
 Copy-Item target\x86_64-pc-windows-msvc\release\saylet_core.dll $out
 
-$options = if ($env:VERSION) { "-p:Version=$($env:VERSION.TrimStart('v'))" } else { @() }
+$options = @(if ($env:VERSION) { "-p:Version=$($env:VERSION.TrimStart('v'))" }) # @(): one string alone would be taken apart
 Run dotnet build "$here\Saylet.csproj" -c Release -v quiet -o "$root\build\dotnet" @options
 Copy-Item build\dotnet\Saylet.exe, build\dotnet\Saylet.exe.config, LICENSE $out
 Copy-Item "$here\fonts\*.ttf", assets\fonts\*OFL.txt "$out\fonts"

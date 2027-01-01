@@ -85,6 +85,5 @@ class Core(modelsFolder: File, threads: Int) {
         @JvmStatic external fun historyClear(history: Long): ByteArray
         @JvmStatic external fun historyStats(history: Long, offset: Int): ByteArray
         @JvmStatic external fun updateFind(release: ByteArray, asset: ByteArray, version: ByteArray): ByteArray
-        @JvmStatic external fun updateVerify(path: ByteArray, signature: ByteArray): ByteArray
     }
 }
