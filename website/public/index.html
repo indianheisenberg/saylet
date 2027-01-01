@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Saylet: say it, and it’s written</title>
+<meta name="description" content="Hold a key and talk. Saylet writes it in any app, on your own device, with TinyASR. Free, open source, no sign-up.">
+<meta name="theme-color" content="#f5f4f1">
+<link rel="canonical" href="https://indianheisenberg.github.io/saylet/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://indianheisenberg.github.io/saylet/">
+<meta property="og:title" content="Saylet: say it, and it’s written">
+<meta property="og:description" content="Hold a key and talk. Saylet writes it in any app, on your own device, with TinyASR. Free, open source, no sign-up.">
+<meta property="og:image" content="https://indianheisenberg.github.io/saylet/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preload" href="fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/eb-garamond.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script src="site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header>
+  <a class="logo" href="./"><img src="icon.svg" alt="" width="36" height="36">Saylet</a>
+  <nav aria-label="Main">
+    <a href="#tinyasr">TinyASR</a>
+    <a href="#features">Features</a>
+    <a href="#compare">Compare</a>
+    <a href="#languages">Languages</a>
+    <a href="privacy.html">Privacy</a>
+    <a href="https://github.com/indianheisenberg/saylet">GitHub</a>
+  </nav>
+  <a class="amber" href="#download">Download</a>
+</header>
+
+<main id="main">
+<section class="top wrap">
+  <div class="pitch">
+    <h1>Say it. <em>It’s written.</em></h1>
+    <p>Hold a key and talk. Saylet writes it in any app, on your own device, with TinyASR: a powerful speech model of just 33 MB.</p>
+    <a class="amber big main" href="#download">Download Saylet</a>
+    <p class="on" id="also">For Mac, Windows, Android and iPhone</p>
+  </div>
+  <div class="stage" role="group" aria-label="Try it">
+    <svg class="glow" viewBox="0 0 1440 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><filter id="b" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="14"/></filter></defs><g filter="url(#b)"><rect x="12" y="240" width="46" height="120" rx="23" fill="#5d3813"/><rect x="92" y="195" width="46" height="210" rx="23" fill="#8a5220"/><rect x="172" y="225" width="46" height="150" rx="23" fill="#b06c2b"/><rect x="252" y="150" width="46" height="300" rx="23" fill="#e6a052"/><rect x="332" y="180" width="46" height="240" rx="23" fill="#c07a30"/><rect x="412" y="90" width="46" height="420" rx="23" fill="#f0b469"/><rect x="492" y="205" width="46" height="190" rx="23" fill="#8d5a2a"/><rect x="572" y="130" width="46" height="340" rx="23" fill="#d08a3e"/><rect x="652" y="50" width="46" height="500" rx="23" fill="#ffd9a0"/><rect x="732" y="160" width="46" height="280" rx="23" fill="#c98436"/><rect x="812" y="80" width="46" height="440" rx="23" fill="#f3ad5a"/><rect x="892" y="185" width="46" height="230" rx="23" fill="#9a5d24"/><rect x="972" y="110" width="46" height="380" rx="23" fill="#e0964a"/><rect x="1052" y="220" width="46" height="160" rx="23" fill="#7a4a1c"/><rect x="1132" y="155" width="46" height="290" rx="23" fill="#b87431"/><rect x="1212" y="235" width="46" height="130" rx="23" fill="#6b4117"/><rect x="1292" y="190" width="46" height="220" rx="23" fill="#94591f"/><rect x="1372" y="245" width="46" height="110" rx="23" fill="#553210"/></g></svg>
+    <div class="sky" aria-hidden="true"></div>
+    <div class="window">
+      <div class="bar"><h2>Try it now</h2>
+        <div class="pick" id="pick">
+          <button type="button" id="lang" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-controls="langs" aria-label="Language you speak"><span>English</span><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M5 8l5 5 5-5"/></svg></button>
+          <ul id="langs" role="listbox" aria-label="Language you speak" hidden>
+            <li role="option" id="lang-en" data-lang="en" aria-selected="true"><span>English</span><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M4 10.500l4 4 8-9"/></svg></li>
+            <li role="option" id="lang-hi" data-lang="hi" aria-selected="false"><span>Hindi</span><small lang="hi">हिन्दी</small><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M4 10.500l4 4 8-9"/></svg></li>
+          </ul>
+        </div>
+      </div>
+      <textarea class="text" id="page" aria-label="What you said" placeholder="Hold the button and say anything. Your words will appear here." spellcheck="false"></textarea>
+      <p class="quiet" id="said" aria-live="polite"></p>
+      <div class="hold">
+        <button type="button" class="amber" id="fn" aria-describedby="heard demo-note">Hold to talk</button>
+        <span class="pill" id="pill" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        <span id="heard" role="status"></span>
+      </div>
+    </div>
+    <p class="note" id="demo-note">TinyASR runs right in your browser. Nothing is uploaded.<span class="data"> The first try uses 36 MB of data.</span></p>
+  </div>
+  <ul class="facts">
+    <li><b>Free</b>No trial, no paid plan</li>
+    <li><b>No sign-up</b>Install it and start talking</li>
+    <li><b>On your device</b>Works without internet</li>
+    <li><b>Open source</b><a href="https://github.com/indianheisenberg/saylet">See the code</a></li>
+  </ul>
+</section>
+
+<section class="tidy" id="tidy">
+  <div class="wrap">
+    <h2>You ramble. <em>It tidies.</em></h2>
+    <div class="air">
+      <p class="speech"><s>um so</s><ins>So</ins> the meeting went <s>well</s><ins>well.</ins> <s>uh they</s><ins>They</ins> liked the second option <s>more</s><ins>more,</ins> and <s>um</s> they want a price by <s>friday</s><ins>Friday.</ins></p>
+    </div>
+    <button type="button" class="amber big" id="tidier">Ramble again</button>
+  </div>
+</section>
+
+<section class="wrap tiny" id="tinyasr">
+  <div>
+    <h2>A tiny model <em>with a sharp ear</em></h2>
+    <p>Saylet is built on TinyASR, the open source speech model published by Telegram. It’s light enough to live on your phone, and quick enough to keep up with you.</p>
+    <dl>
+      <div><dt>33 MB</dt><dd>the whole English model</dd></div>
+      <div><dt>0.10 s</dt><dd>from your last word to the text, on an Apple M4</dd></div>
+      <div><dt>⅓ the errors</dt><dd>of Whisper Large V3 Turbo in our Hindi test</dd></div>
+    </dl>
+    <div class="try"><button type="button" class="amber" id="weigh" hidden>Weigh the next one</button><a href="https://github.com/indianheisenberg/saylet/blob/main/benchmark/README.md">See our tests</a></div>
+  </div>
+  <figure>
+    <div class="scale" role="img" aria-label="A seesaw. TinyASR, at 33 MB, is lifted in turn by Parakeet V3 at 478 MB, Canary 1B at 692 MB, Whisper Large at 1.1 GB, Whisper Turbo at 1.6 GB and Cohere Transcribe at 1.8 GB."></div>
+    <figcaption id="weight">Over 14 times the size of TinyASR</figcaption>
+  </figure>
+</section>
+
+<section class="wrap features" id="features">
+  <h2>Talk through <em>your whole day</em></h2>
+  <div class="tour" id="tour">
+    <article class="f-chat on"><h3><button type="button">Reply before you forget</button></h3><p>A message takes a breath, not a break. Say it, check it, send it.</p>
+      <div class="show"><div class="app"><p class="name">Messages</p><div class="sheet"><p class="them">Are you close? We’re about to order.</p><p class="me out">Running late. Save me a seat, and get me a coffee.</p></div><p class="say"><span class="pill"><i></i><i></i><i></i><i></i><i></i></span><q>running late um save me a seat and get me a coffee</q></p></div></div></article>
+    <article class="f-mail"><h3><button type="button">Write the email in one go</button></h3><p>Say “new paragraph” as you go, and “scratch that” when you change your mind.</p>
+      <div class="show"><div class="app"><p class="name">Mail</p><div class="sheet"><p class="to"><span>To</span> Maya</p><p class="out">Thanks for the designs. The second one is perfect.</p><p class="out">Can we talk on Tuesday?</p></div><p class="say"><span class="pill"><i></i><i></i><i></i><i></i><i></i></span><q>thanks for the designs the second one is perfect new paragraph can we talk on tuesday</q></p></div></div></article>
+    <article class="f-form"><h3><button type="button">Say it short, get it in full</button></h3><p>Save your address, a link or a whole reply once. After that, two words will do.</p>
+      <div class="show"><div class="app"><p class="name">Checkout</p><div class="sheet"><p class="label">Delivery address</p><p class="field out">14 Lake View Road, Flat 3, Bengaluru 560001</p><p class="order">Place order</p></div><p class="say"><span class="pill"><i></i><i></i><i></i><i></i><i></i></span><q>my address</q></p></div></div></article>
+    <article class="f-note"><h3><button type="button">Catch the idea, names and all</button></h3><p>Add the names you use once and Saylet spells them right. Everything you say stays on your device, easy to find later.</p>
+      <div class="show"><div class="app"><p class="name">Notes</p><div class="sheet"><p class="day">Today</p><p class="out">Ask <mark>Anoushka</mark> to move the <mark>Kubernetes</mark> demo to the morning.</p></div><p class="say"><span class="pill"><i></i><i></i><i></i><i></i><i></i></span><q>ask anoushka to move the kubernetes demo to the morning</q></p></div></div></article>
+  </div>
+</section>
+
+<section class="wrap compare" id="compare">
+  <h2>How fast is Saylet? <em>This fast.</em></h2>
+  <p>Stop talking, and your text is ready in a tenth of a second. Wispr Flow takes more than a second.</p>
+  <div class="speed">
+    <section>
+      <h3>Against other apps</h3>
+      <p>The wait after you stop talking. Shorter is faster.</p>
+      <ul class="bars">
+        <li class="us" data-s="0.1" style="--w:7.8%"><span>Saylet</span><b>0.10 s</b><i></i><small>On your device. Our test, Apple M4</small></li>
+        <li data-s="0.3" style="--w:23.4%"><span>Aqua Voice</span><b>about 0.3 s</b><i></i><small>Cloud. <a href="https://aquavoice.com/faq">Its own figure</a></small></li>
+        <li data-s="1.28" style="--w:100.0%"><span>Wispr Flow</span><b>1.28 s</b><i></i><small>Cloud. <a href="https://superwhisper.com/benchmarks/wispr-flow-raw">Superwhisper’s test</a>, Apple M4</small></li>
+      </ul>
+    </section>
+    <section>
+      <h3>Against other speech models</h3>
+      <p>Time to write the same English recordings on the same computer.</p>
+      <ul class="bars">
+        <li class="us" data-s="0.18" style="--w:7.4%"><span>TinyASR, in Saylet</span><b>0.18 s</b><i></i></li>
+        <li data-s="0.44" style="--w:18.1%"><span>Parakeet V3</span><b>0.44 s</b><i></i></li>
+        <li data-s="1.9" style="--w:78.2%"><span>Whisper Large V3 Turbo</span><b>1.90 s</b><i></i></li>
+        <li data-s="2.43" style="--w:100.0%"><span>Whisper Small</span><b>2.43 s</b><i></i></li>
+      </ul>
+      <small>Our test, without a graphics chip. <a href="https://github.com/indianheisenberg/saylet/blob/main/benchmark/README.md">See the results</a></small>
+    </section>
+  </div>
+  <button type="button" class="amber" id="race" hidden>Race them at real speed</button>
+  <details class="tip"><summary>How we compared</summary>
+    <div><p><b>Apps:</b> these are separate tests on different recordings. Saylet’s time is for English (Hindi took 0.19 s) and for its speech engine alone, without typing into an app. Aqua Voice doesn’t say which computer it used. Superwhisper competes with Wispr Flow.</p><p><b>Models:</b> 200 recordings of about 10 seconds on a 4-core cloud computer, each handed over whole. Graphics chips change the times: on an Apple M4, Superwhisper measured <a href="https://superwhisper.com/benchmarks/parakeet-v3">Parakeet V3 at 0.07 s</a> and <a href="https://superwhisper.com/benchmarks/whisper-large-v3-turbo">Whisper Large V3 Turbo at 1.23 s</a>.</p><p>Model sizes are downloads: TinyASR for English, and the others as <a href="https://handy.computer/docs/models">Handy</a>, an offline dictation app, offers them. Those cover 14 or more languages each.</p><p>Prices and features are from each product’s own pages on 1 January 2027. Monthly prices are without a yearly discount.</p><p><a href="https://github.com/indianheisenberg/saylet/blob/main/benchmark/README.md">See the full test</a></p></div>
+  </details>
+  <h3 class="next">What you get with each app</h3>
+  <div class="scroll" tabindex="0" role="region" aria-label="Comparison of dictation apps">
+    <table>
+      <tr><td></td><th scope="col">Saylet</th><th scope="col">Wispr Flow</th><th scope="col">Aqua Voice</th><th scope="col">Superwhisper</th><th scope="col">Apple Dictation</th></tr>
+      <tr><th scope="row">Your voice stays on your device</th><td>Always</td><td><a href="https://wisprflow.ai/data-usage">No</a></td><td><a href="https://aquavoice.com/vs/resonant">No</a></td><td><a href="https://superwhisper.com/docs/billing/plans">With local models</a></td><td><a href="https://support.apple.com/guide/mac-help/mh40584">Depends on settings</a></td></tr>
+      <tr><th scope="row">Works offline</th><td>Yes</td><td><a href="https://docs.wisprflow.ai/articles/2772472373-what-is-flow">No</a></td><td><a href="https://aquavoice.com/vs/resonant">No</a></td><td>With local models</td><td>Depends on settings</td></tr>
+      <tr><th scope="row">Account</th><td>None</td><td><a href="https://docs.wisprflow.ai/articles/2772472373-what-is-flow">Needed</a></td><td><a href="https://aquavoice.com/guide">Needed</a></td><td><a href="https://superwhisper.com/llms-full.txt">None</a></td><td>Not stated</td></tr>
+      <tr><th scope="row">Price</th><td>Free</td><td><a href="https://wisprflow.ai/pricing">$15 a month</a></td><td><a href="https://aquavoice.com/pricing">$12 a month</a></td><td><a href="https://superwhisper.com/docs/billing/plans">$8.49 a month or $249.99 once</a></td><td>Comes with the Mac</td></tr>
+      <tr><th scope="row">Free use</th><td>No limit</td><td><a href="https://docs.wisprflow.ai/articles/4760791189-free-tier-weekly-word-cap-and-bonus-words-remove-desktop-trial-experiment">2,000 words a week on a computer</a></td><td><a href="https://aquavoice.com/pricing">2,000 words in all</a></td><td>No limit with local Whisper models</td><td>No limit</td></tr>
+      <tr><th scope="row">Open source</th><td><a href="https://github.com/indianheisenberg/saylet">Yes</a></td><td>No</td><td>No</td><td>No</td><td>No</td></tr>
+    </table>
+  </div>
+  <p class="fine swipe">Swipe the table to see more apps.</p>
+</section>
+
+<section class="band" id="privacy">
+  <div class="private wrap">
+    <div>
+      <h2>What you say <em>stays with you</em></h2>
+      <p>Your voice is turned into text on your own computer or phone, then thrown away. There’s no account, no tracking and no server listening in.</p>
+      <div class="try"><button type="button" class="amber" id="leave" hidden>Try to send it away</button><span id="kept" role="status"></span></div>
+      <p><a href="privacy.html">How Saylet handles your data</a></p>
+    </div>
+    <div class="orbit"></div>
+  </div>
+</section>
+
+<section class="wrap more">
+  <div id="languages">
+    <h2>23 languages</h2>
+    <p>English and Hindi work straight away. Add the others free, whenever you need them.</p>
+    <ul class="tongues">
+<!-- languages:start -->
+      <li>Arabic<small lang="ar" dir="rtl" style="text-align:left">العربية</small></li>
+      <li>Bengali<small lang="bn">বাংলা</small></li>
+      <li>Chinese<small lang="zh">中文</small></li>
+      <li>English</li>
+      <li>French<small lang="fr">français</small></li>
+      <li>German<small lang="de">Deutsch</small></li>
+      <li>Gujarati<small lang="gu">ગુજરાતી</small></li>
+      <li>Hindi<small lang="hi">हिन्दी</small></li>
+      <li>Indonesian<small lang="id">Bahasa Indonesia</small></li>
+      <li>Italian<small lang="it">italiano</small></li>
+      <li>Japanese<small lang="ja">日本語</small></li>
+      <li>Kannada<small lang="kn">ಕನ್ನಡ</small></li>
+      <li>Korean<small lang="ko">한국어</small></li>
+      <li>Malayalam<small lang="ml">മലയാളം</small></li>
+      <li>Marathi<small lang="mr">मराठी</small></li>
+      <li>Portuguese<small lang="pt">português</small></li>
+      <li>Punjabi<small lang="pa">ਪੰਜਾਬੀ</small></li>
+      <li>Spanish<small lang="es">español</small></li>
+      <li>Tamil<small lang="ta">தமிழ்</small></li>
+      <li>Telugu<small lang="te">తెలుగు</small></li>
+      <li>Turkish<small lang="tr">Türkçe</small></li>
+      <li>Urdu<small lang="ur" dir="rtl" style="text-align:left">اردو</small></li>
+      <li>Vietnamese<small lang="vi">Tiếng Việt</small></li>
+<!-- languages:end -->
+    </ul>
+  </div>
+  <div id="questions">
+    <h2>Questions</h2>
+    <details><summary>Is it really free?</summary><p>Yes. Saylet is open source, with nothing to buy and no account to make.</p></details>
+    <details><summary>Which apps does it work in?</summary><p>Any app you can type in: mail, chat, notes, documents and your browser. It stays out of password fields.</p></details>
+    <details><summary>Does it work offline?</summary><p>Yes. You need the internet only to add a language or get a new version.</p></details>
+    <details><summary>Can I talk without holding the key?</summary><p>Yes. Double-tap it and Saylet keeps listening until you tap again.</p></details>
+    <details><summary>Where can I get help?</summary><p>Ask on <a href="https://github.com/indianheisenberg/saylet/issues">GitHub</a>. You need a GitHub account to post there, and posts are public.</p></details>
+  </div>
+</section>
+
+<section class="download" id="download">
+  <div class="wrap">
+  <h2>Get Saylet</h2>
+  <p id="state">Free for every device you use.</p>
+  <ul class="apps">
+    <li id="macos"><svg viewBox="0 0 240 150" aria-hidden="true"><path fill="#1a1a1a" d="M40 26a10 10 0 0 1 10-10h140a10 10 0 0 1 10 10v96H40z"/><path fill="#fff" d="M47 23h146v92H47z"/><path fill="#e3dfd6" d="M47 23h146v9H47z"/><path fill="#f3ad5a" d="M162 25h9v5h-9z"/><path fill="#8b8880" d="M22 122h196v3a10 10 0 0 1-10 10H32a10 10 0 0 1-10-10z"/><use href="#mark" x="96" y="86"/></svg><h3>Mac</h3><p>macOS 13 or later</p><div class="get"></div></li>
+    <li id="android"><svg viewBox="0 0 240 150" aria-hidden="true"><path fill="#1a1a1a" d="M76 24a14 14 0 0 1 14-14h60a14 14 0 0 1 14 14v126H76z"/><path fill="#fff" d="M81 25a10 10 0 0 1 10-10h58a10 10 0 0 1 10 10v125H81z"/><circle cx="120" cy="23" r="3.500" fill="#1a1a1a"/><path fill="#e3dfd6" d="M81 104h78v46H81zM91 40h44v5H91zM91 52h56v5H91z"/><circle cx="146" cy="88" r="15" fill="#f3ad5a" stroke="#1a1a1a" stroke-width="1.500"/><g fill="#1a1a1a"><rect x="138" y="85" width="2.500" height="6" rx="1"/><rect x="142.500" y="81" width="2.500" height="14" rx="1"/><rect x="147" y="83" width="2.500" height="10" rx="1"/><rect x="151.500" y="86" width="2.500" height="4" rx="1"/></g></svg><h3>Android</h3><p>Works with the keyboard you have</p><div class="get"></div></li>
+    <li id="ios" data-store=""><svg viewBox="0 0 240 150" aria-hidden="true"><path fill="#1a1a1a" d="M74 30a22 22 0 0 1 22-22h48a22 22 0 0 1 22 22v120H74z"/><path fill="#fff" d="M79 31a18 18 0 0 1 18-18h46a18 18 0 0 1 18 18v119H79z"/><rect x="106" y="18" width="28" height="8" rx="4" fill="#1a1a1a"/><path fill="#e3dfd6" d="M79 88h82v62H79zM91 42h44v5H91zM91 54h56v5H91z"/><use href="#mark" x="96" y="108"/></svg><h3>iPhone</h3><p>A keyboard with a mic</p><div class="get"></div></li>
+    <li id="windows"><svg viewBox="0 0 240 150" aria-hidden="true"><rect fill="#1a1a1a" x="28" y="12" width="184" height="108" rx="6"/><path fill="#fff" d="M34 18h172v96H34z"/><path fill="#e3dfd6" d="M34 104h172v10H34z"/><path fill="#f3ad5a" d="M188 106h9v6h-9z"/><path fill="#8b8880" d="M106 120h28v15h-28zM82 134h76v6H82z"/><use href="#mark" x="96" y="78"/></svg><h3>Windows</h3><p>Works in any program</p><div class="get"></div></li>
+  </ul>
+  <details class="install" id="mac-help" hidden><summary>Mac says it can’t check Saylet. What do I do?</summary>
+    <p>macOS will warn you that it can’t check Saylet for malicious software. It says this about every app that isn’t registered through Apple’s paid developer program, and Saylet isn’t yet. The <a href="https://github.com/indianheisenberg/saylet">source code</a> is public if you want to look first.</p>
+    <ol>
+      <li>Move Saylet to your Applications folder and open it. Close the warning.</li>
+      <li>Open System Settings, choose Privacy &amp; Security, and scroll down to Security.</li>
+      <li>Click <strong>Open Anyway</strong> next to Saylet, then confirm.</li>
+    </ol>
+    <p>You only do this once. These are <a href="https://support.apple.com/en-us/102445">Apple’s own steps</a>.</p>
+  </details>
+  </div>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="mark" viewBox="0 0 48 20"  width="48" height="20"><rect width="48" height="20" rx="10" fill="#1a1a1a"/><g fill="#fff"><rect x="12" y="8" width="3" height="4" rx="1.500"/><rect x="17" y="6" width="3" height="8" rx="1.500"/><rect x="22" y="4" width="3" height="12" rx="1.500"/><rect x="27" y="6.500" width="3" height="7" rx="1.500"/></g><rect x="33" y="4" width="2" height="12" rx="1" fill="#f3ad5a"/></symbol></svg>
+</section>
+</main>
+
+<footer class="wrap">
+  <p>Saylet is free under the <a href="https://github.com/indianheisenberg/saylet/blob/main/LICENSE">Apache 2.0 license</a>. Speech recognition by <a href="https://github.com/dkaraush/tinyasr">TinyASR</a>. An independent project, not made or endorsed by Telegram.</p>
+  <p><a href="privacy.html">Privacy</a> <a href="https://github.com/indianheisenberg/saylet">Source code</a> <a href="https://github.com/indianheisenberg/saylet/issues">Get help</a></p>
+</footer>
+</body>
+</html>
