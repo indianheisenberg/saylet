@@ -44,6 +44,8 @@ Until there is one, the platform says "Coming soon". With one, its install steps
 
 - After `BUILT_IN` or `MORE` in `core/src/lib.rs` changes: `node website/languages.mjs`
 - `privacy.html` says what the apps send and fetch. Change it when they do.
-- On a custom domain, change the `indianheisenberg.github.io/saylet` addresses at the top of `index.html` and `privacy.html`.
+- The address is saylet.app: DNS at Hostinger (A records at `@`, `www` to `indianheisenberg.github.io`), and the custom domain
+  in the repository's Pages settings. GitHub redirects the old `indianheisenberg.github.io/saylet/` links, which 0.1.0's
+  release notes and Google Play use, so keep every page's name.
 
 The fonts, Figtree and EB Garamond, are under the SIL Open Font License (`public/fonts`).
