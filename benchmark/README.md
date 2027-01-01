@@ -48,9 +48,9 @@ The mean recording is 9.8 s long in English.
 - The recordings are people reading sentences aloud in quiet rooms. Whispering, noise, and mixed Hindi and English are
   not tested here.
 
-**Where Saylet is behind:** Parakeet V3 and Whisper Large V3 Turbo made fewer mistakes in English. In independent tests of whole apps, such as
-[Voice Arena's](https://voicearena.com/dictation-bench), which Saylet has not been part of, Wispr Flow and Aqua Voice
-are at the top. We have no evidence that Saylet is as accurate as they are.
+**Where Saylet is behind:** Parakeet V3 and Whisper Large V3 Turbo made fewer mistakes in English. In Voice
+Arena's test of whole Mac apps, which Saylet has not been part of, Wispr Flow and Aqua Voice are at the top, as
+[Aqua Voice](https://aquavoice.com/vs/wispr-flow) and [Wispr](https://wisprflow.ai/research/voice-arena) report. We have no evidence that Saylet is as accurate as they are.
 
 ## What you get
 
