@@ -335,7 +335,7 @@ final class Dictation: ObservableObject {
             play("Pop")
             if !warned, let other = others.name {
                 warned = true
-                show(.message("\(other) is running too. If text appears twice, open Saylet"))
+                show(.message("\(other) \(others.several ? "are" : "is") running too. If text appears twice, open Saylet"))
             }
             guard settings.saveHistory else { return }
             let app = NSWorkspace.shared.frontmostApplication?.localizedName ?? ""

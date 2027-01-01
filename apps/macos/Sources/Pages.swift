@@ -201,6 +201,7 @@ struct SettingsView: View {
                 toggle("Remove “um” and “uh”", "", $settings.removeFillers)
                 toggle("Play sounds", "", $settings.sounds)
                 toggle("Open at login", "", $settings.launchAtLogin)
+                toggle("Show in the Dock", "Saylet is always in the menu bar.", $settings.showInDock)
             }
             group("Privacy") {
                 Text("Your speech is recognized on this Mac. Audio is never saved, and nothing you say is sent anywhere. Saylet goes online only to look for updates and to fetch what you ask for.")

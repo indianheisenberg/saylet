@@ -8,7 +8,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var window: NSWindow?
     private var dictation: Dictation!
     private var updater: Updater!
-    private var watch: AnyCancellable?
+    private var watch: Set<AnyCancellable> = []
 
     func applicationDidFinishLaunching(_ n: Notification) {
         let settings = Settings()
@@ -18,17 +18,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let menu = NSMenu()
         menu.delegate = self
         item.menu = menu
-        watch = dictation.$isRecording.sink { [weak self] on in
+        dictation.$isRecording.sink { [weak self] on in
             self?.item.button?.image = NSImage(systemSymbolName: on ? "waveform.circle.fill" : "waveform", accessibilityDescription: on ? "Saylet, listening" : "Saylet")
-        }
-        NSApp.mainMenu = Self.editMenu()
-        if !dictation.micAllowed || !dictation.accessibilityAllowed || !UserDefaults.standard.bool(forKey: "opened") {
-            UserDefaults.standard.set(true, forKey: "opened")
-            openSettings()
-        }
+        }.store(in: &watch)
+        NSApp.mainMenu = Self.mainMenu()
+        settings.$showInDock.sink { [weak self] on in
+            guard NSApp.setActivationPolicy(on ? .regular : .accessory), !on, self?.window?.isVisible == true else { return }
+            // leaving the Dock hides the window
+            DispatchQueue.main.async { self?.openSettings() }
+        }.store(in: &watch)
+        // quietly when the Mac opens it at login
+        let event = NSAppleEventManager.shared().currentAppleEvent
+        let atLogin = event?.eventID == kAEOpenApplication && event?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem
+        if !atLogin || !dictation.micAllowed || !dictation.accessibilityAllowed { openSettings() }
     }
 
-    // opening the app again shows its window, since there is no Dock icon
+    // opening the app again, or a click on its Dock icon, shows its window
     func applicationShouldHandleReopen(_ a: NSApplication, hasVisibleWindows: Bool) -> Bool {
         openSettings()
         return true
@@ -79,8 +84,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         window?.makeKeyAndOrderFront(nil)
     }
 
-    /// Without a menu bar of its own the app would not react to Cmd+V, not even Saylet's.
-    private static func editMenu() -> NSMenu {
+    /// Without the Edit menu Saylet would not react to Cmd+V, not even its own.
+    private static func mainMenu() -> NSMenu {
+        let own = NSMenu(title: "Saylet")
+        own.addItem(withTitle: "About Saylet", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+        own.addItem(.separator())
+        own.addItem(withTitle: "Hide Saylet", action: #selector(NSApplication.hide), keyEquivalent: "h")
+        own.addItem(.separator())
+        own.addItem(withTitle: "Quit Saylet", action: #selector(NSApplication.terminate), keyEquivalent: "q")
         let edit = NSMenu(title: "Edit")
         edit.addItem(withTitle: "Undo", action: Selector(("undo:")), keyEquivalent: "z")
         edit.addItem(withTitle: "Cut", action: #selector(NSText.cut), keyEquivalent: "x")
@@ -89,10 +100,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         edit.addItem(withTitle: "Select All", action: #selector(NSText.selectAll), keyEquivalent: "a")
         edit.addItem(withTitle: "Close", action: #selector(NSWindow.performClose), keyEquivalent: "w")
         let main = NSMenu()
-        main.addItem(NSMenuItem())
-        let i = NSMenuItem()
-        i.submenu = edit
-        main.addItem(i)
+        for menu in [own, edit] {
+            let i = NSMenuItem()
+            i.submenu = menu
+            main.addItem(i)
+        }
         return main
     }
 }
@@ -101,6 +113,16 @@ let app = NSApplication.shared
 if let i = CommandLine.arguments.firstIndex(of: "--screenshots"), i + 1 < CommandLine.arguments.count {
     app.setActivationPolicy(.accessory)
     MainActor.assumeIsolated { Screenshots.run(CommandLine.arguments[i + 1]) }
+    exit(0)
+}
+// for apps/macos/test_other_apps.sh: prints which other dictation apps run, whenever that changes
+if CommandLine.arguments.contains("--other-apps") {
+    setvbuf(stdout, nil, _IOLBF, 0)
+    MainActor.assumeIsolated {
+        let others = OtherApps()
+        let printing = others.$running.dropFirst().sink { print("running:", $0.compactMap(\.localizedName).sorted().joined(separator: ", ")) }
+        withExtendedLifetime(printing) { RunLoop.main.run(until: Date().addingTimeInterval(20)) }
+    }
     exit(0)
 }
 // two of them would both type

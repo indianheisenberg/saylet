@@ -28,6 +28,7 @@ jobs:
           echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
       - run: ARCHS="arm64 x86_64" apps/macos/build.sh
       - run: apps/macos/screenshots.sh build/shots
+      - run: apps/macos/test_other_apps.sh build/Saylet.app
       - uses: actions/upload-artifact@v4
         with: { name: Saylet-macos, path: "build/Saylet-macos.zip" }
       # The pages as pictures, on a branch of their own: what the look is now, without downloading anything.
