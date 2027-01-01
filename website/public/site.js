@@ -124,6 +124,7 @@ async function openMic() {
     if (state !== 'listening' || starting) return;
     worker.postMessage({ sound });
     const level = Math.min(1, Math.sqrt(sound.reduce((a, x) => a + x * x, 0) / sound.length) * 9);
+    dispatchEvent(new CustomEvent('voice', { detail: level })); // for motion/ribbon.js
     [...$('pill').children].forEach((bar, i) => { bar.style.transform = `scaleY(${0.2 + 0.8 * level * (0.45 + 0.55 * Math.random()) * (1 - Math.abs(i - 3) / 6)})`; });
   };
   return mic = { stream, context };
