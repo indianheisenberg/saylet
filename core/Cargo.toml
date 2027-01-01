@@ -7,7 +7,7 @@ description = "Shared dictation core of Saylet: models, transcription, text clea
 
 [lib]
 name = "saylet_core"
-crate-type = ["rlib", "staticlib", "cdylib"]
+crate-type = ["rlib"]
 
 [features]
 # the optional larger model; the app must link the libraries that engine/large builds
