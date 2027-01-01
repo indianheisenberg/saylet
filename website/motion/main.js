@@ -1,7 +1,6 @@
 // The page's moving parts. site.js loads this once the page is up; without it, or without WebGL, the page still says it all.
 import { gsap } from 'gsap';
 import { ramble } from './ramble.js';
-import { ribbon } from './ribbon.js';
 import { shield } from './shield.js';
 import { weigh } from './weigh.js';
 import { calm } from './stage.js';
@@ -12,7 +11,6 @@ const near = (el, run, margin = '600px') => {
   o.observe(el);
 };
 const scene = (make, el) => near(el, async () => { try { await make(el); } catch (e) { console.warn('No 3D here:', e.message); el.querySelector('.orbit, .scale')?.classList.add('off'); } });
-try { ribbon(); } catch (e) { console.warn('No 3D here:', e.message); }
 scene(ramble, $('tidy'));
 scene(weigh, $('tinyasr'));
 scene(shield, $('privacy'));
