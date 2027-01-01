@@ -2,6 +2,7 @@
 import { gsap } from 'gsap';
 import { ramble } from './ramble.js';
 import { shield } from './shield.js';
+import { bars } from './voice.js';
 import { weigh } from './weigh.js';
 import { calm } from './stage.js';
 
@@ -11,6 +12,7 @@ const near = (el, run, margin = '600px') => {
   o.observe(el);
 };
 const scene = (make, el) => near(el, async () => { try { await make(el); } catch (e) { console.warn('No 3D here:', e.message); el.querySelector('.orbit, .scale')?.classList.add('off'); } });
+try { bars(document.querySelector('.sky')); } catch (e) { console.warn('No 3D here:', e.message); document.documentElement.classList.add('mute'); }
 scene(ramble, $('tidy'));
 scene(weigh, $('tinyasr'));
 scene(shield, $('privacy'));
