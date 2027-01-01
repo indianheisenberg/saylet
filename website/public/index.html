@@ -115,19 +115,35 @@
 </section>
 
 <section class="wrap compare" id="compare">
-  <h2>Your words, <em>a tenth of a second later</em></h2>
-  <p>The wait between your last word and the finished text, for short dictations on an Apple M4.</p>
-  <ul class="bars">
-    <li class="us" data-s="0.1"><span>Saylet</span><i style="--w:7.8%"></i><b>0.10 s</b><small>On your device. Our test</small></li>
-    <li data-s="0.3"><span>Aqua Voice</span><i style="--w:23.4%"></i><b>about 0.3 s</b><small>Cloud. <a href="https://aquavoice.com/faq">Its own figure</a></small></li>
-    <li data-s="1.23"><span>Whisper Large V3 Turbo</span><i style="--w:96.1%"></i><b>1.23 s</b><small>On your device. <a href="https://superwhisper.com/benchmarks/whisper-large-v3-turbo">Superwhisper’s test</a></small></li>
-    <li data-s="1.28"><span>Wispr Flow</span><i style="--w:100%"></i><b>1.28 s</b><small>Cloud. <a href="https://superwhisper.com/benchmarks/wispr-flow-raw">Superwhisper’s test</a></small></li>
-  </ul>
+  <h2>How fast is Saylet? <em>This fast.</em></h2>
+  <p>Stop talking, and your text is ready in a tenth of a second. Wispr Flow takes more than a second.</p>
+  <div class="speed">
+    <section>
+      <h3>Against other apps</h3>
+      <p>The wait after you stop talking. Shorter is faster.</p>
+      <ul class="bars">
+        <li class="us" data-s="0.1" style="--w:7.8%"><span>Saylet</span><b>0.10 s</b><i></i><small>On your device. Our test, Apple M4</small></li>
+        <li data-s="0.3" style="--w:23.4%"><span>Aqua Voice</span><b>about 0.3 s</b><i></i><small>Cloud. <a href="https://aquavoice.com/faq">Its own figure</a></small></li>
+        <li data-s="1.28" style="--w:100.0%"><span>Wispr Flow</span><b>1.28 s</b><i></i><small>Cloud. <a href="https://superwhisper.com/benchmarks/wispr-flow-raw">Superwhisper’s test</a>, Apple M4</small></li>
+      </ul>
+    </section>
+    <section>
+      <h3>Against other speech models</h3>
+      <p>Time to write the same English recordings on the same computer.</p>
+      <ul class="bars">
+        <li class="us" data-s="0.18" style="--w:7.4%"><span>TinyASR, in Saylet</span><b>0.18 s</b><i></i></li>
+        <li data-s="0.44" style="--w:18.1%"><span>Parakeet V3</span><b>0.44 s</b><i></i></li>
+        <li data-s="1.9" style="--w:78.2%"><span>Whisper Large V3 Turbo</span><b>1.90 s</b><i></i></li>
+        <li data-s="2.43" style="--w:100.0%"><span>Whisper Small</span><b>2.43 s</b><i></i></li>
+      </ul>
+      <small>Our test, without a graphics chip. <a href="https://github.com/indianheisenberg/saylet/blob/main/benchmark/README.md">See the results</a></small>
+    </section>
+  </div>
   <button type="button" class="amber" id="race" hidden>Race them at real speed</button>
   <details class="tip"><summary>How we compared</summary>
-    <div><p>These are separate tests on different recordings, not one race. Saylet’s time is for English (Hindi took 0.19 s) and for its speech engine alone, without typing into an app. Aqua Voice doesn’t say which computer it used. Superwhisper competes with Wispr Flow, and also measured Parakeet V3, a model some offline apps offer, at <a href="https://superwhisper.com/benchmarks/parakeet-v3">0.07 s</a>.</p><p>Model sizes are downloads: TinyASR for English, and the others as <a href="https://handy.computer/docs/models">Handy</a>, an offline dictation app, offers them. Those cover 14 or more languages each.</p><p>Prices and features are from each product’s own pages on 1 January 2027. Monthly prices are without a yearly discount.</p><p><a href="https://github.com/indianheisenberg/saylet/blob/main/benchmark/README.md">See the full test</a></p></div>
+    <div><p><b>Apps:</b> these are separate tests on different recordings. Saylet’s time is for English (Hindi took 0.19 s) and for its speech engine alone, without typing into an app. Aqua Voice doesn’t say which computer it used. Superwhisper competes with Wispr Flow.</p><p><b>Models:</b> 200 recordings of about 10 seconds on a 4-core cloud computer, each handed over whole. Graphics chips change the times: on an Apple M4, Superwhisper measured <a href="https://superwhisper.com/benchmarks/parakeet-v3">Parakeet V3 at 0.07 s</a> and <a href="https://superwhisper.com/benchmarks/whisper-large-v3-turbo">Whisper Large V3 Turbo at 1.23 s</a>.</p><p>Model sizes are downloads: TinyASR for English, and the others as <a href="https://handy.computer/docs/models">Handy</a>, an offline dictation app, offers them. Those cover 14 or more languages each.</p><p>Prices and features are from each product’s own pages on 1 January 2027. Monthly prices are without a yearly discount.</p><p><a href="https://github.com/indianheisenberg/saylet/blob/main/benchmark/README.md">See the full test</a></p></div>
   </details>
-  <h3>And what you get</h3>
+  <h3 class="next">What you get with each app</h3>
   <div class="scroll" tabindex="0" role="region" aria-label="Comparison of dictation apps">
     <table>
       <tr><td></td><th scope="col">Saylet</th><th scope="col">Wispr Flow</th><th scope="col">Aqua Voice</th><th scope="col">Superwhisper</th><th scope="col">Apple Dictation</th></tr>
