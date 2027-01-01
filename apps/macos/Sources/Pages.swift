@@ -96,7 +96,7 @@ struct LanguagesView: View {
         }
     }
 
-    private func mine(_ l: Language) -> Bool { settings.languages.contains(l.code) || dictation.installed.contains(l.code) }
+    private func mine(_ l: Language) -> Bool { l.built_in || settings.languages.contains(l.code) }
 
     private func list(_ languages: [Language]) -> some View {
         LazyVStack(spacing: 0) {

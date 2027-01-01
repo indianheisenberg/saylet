@@ -16,7 +16,9 @@ saylet_engine *saylet_engine_new(const char *models_dir, uint32_t threads);
 void saylet_engine_free(saylet_engine *e);
 void saylet_string_free(char *s);
 
-/* {"languages":[{"code":"en","name":"English","file":"en-ru-uk.tzf.gz"},...]} */
+/* The languages to show: {"languages":[{"code":"en","name":"English","file":"en-ru-uk.tzf.gz","built_in":true},...]}.
+ * The built-in ones come first. Several languages can share a file, so go by built_in and by what the person added,
+ * not by which files are there, or languages that they never asked for show up as theirs. */
 char *saylet_languages(void);
 
 /* langs, here and below: comma-separated codes ("en" or "en,hi").
